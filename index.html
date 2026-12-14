@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voice-to-Navigate POC (iPad)</title>
+<meta name="claude:search" content="A working proof of concept for voice and typed navigation on a lending app's My Account screen. A phone mock-up styled like the app's Services page has a conversational assistant that takes spoken or typed requests in English, Hindi or Hinglish and routes them to one of eight service screens. A side panel holds tester setup, a shared attempt log with accuracy figures and CSV export, and a test-set runner that scores routing accuracy by intent and language.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#111111,#f2f2f2);--mute:light-dark(#5b5b5b,#a9a9a9);--line:light-dark(#e3e3e3,#2a2a2a);--field:light-dark(#FFEBDC,#3a2210);--acc:light-dark(#E2600F,#FF8A3D);--bad:light-dark(#c0392b,#ff8a7a);--app:#1f5eff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;line-height:1.05;margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);max-width:1240px;margin:0 auto;min-height:100vh}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.stage{background:#0A2F3B;padding:24px 16px 32px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.stage h1{font-size:34px;color:#fff;align-self:stretch;max-width:400px;margin:0 auto}
+.stage .sub{font-size:14px;color:#C6DCE2;max-width:400px;margin:0 auto;align-self:stretch}
+.phone{width:min(390px,100%);height:780px;border-radius:40px;background:#050505;padding:10px;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+.screen{position:relative;height:100%;border-radius:31px;overflow:hidden;background:#F3F5F8;color:#1F1A1C;display:flex;flex-direction:column;font:14px/1.4 'Plus Jakarta Sans',system-ui,sans-serif;color-scheme:light}
+.screen button{font-family:inherit}
+.home{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:26px;padding-bottom:96px;scrollbar-width:none}
+.home::-webkit-scrollbar{display:none}
+.hd{background:linear-gradient(180deg,#0C3A47 0%,#0A2F3B 100%);padding:12px 16px 18px;border-radius:0 0 28px 28px;color:#fff;display:flex;flex-direction:column;gap:16px;box-shadow:0 10px 24px rgba(10,47,59,.3)}
+.hrow{display:flex;align-items:center;gap:8px}
+.ib{width:32px;height:44px;border:0;background:none;color:#fff;display:flex;align-items:center;padding:0;flex:none}
+.search{flex:1;height:46px;border-radius:14px;background:#fff;display:flex;align-items:center;gap:6px;padding:0 4px 0 12px;color:#6B6064}
+.search input{flex:1;border:0;outline:0;background:none;font:500 15px 'Plus Jakarta Sans',sans-serif;color:#1F1A1C;height:44px}
+.search input::placeholder{color:#857a7e}
+.mic,.send{width:40px;height:40px;border-radius:11px;border:0;display:grid;place-items:center;flex:none;padding:0}
+.mic{background:linear-gradient(180deg,#FF8A3D,#F36F21);color:#fff;box-shadow:0 4px 10px rgba(243,111,33,.35)}
+.send{background:#12357A;color:#fff;display:none}
+.search.typing .send{display:grid}.search.typing .mic{display:none}
+.mic[hidden]{display:none}
+.hello{display:flex;align-items:center;justify-content:space-between}
+.hello .who{display:flex;align-items:center;gap:10px}
+.av{width:34px;height:34px;border-radius:50%;background:#fff;color:#0A2F3B;display:flex;align-items:center;justify-content:center;font-weight:800}
+.hello b{font-size:21px;font-weight:800}
+.hello .r{display:flex;gap:8px;align-items:center}
+.bell{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center}
+.lng{border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.12);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700}
+.chips{display:flex;gap:10px;overflow-x:auto;margin-right:-16px;padding-right:16px;scrollbar-width:none}
+.chips button{flex:0 0 74px;height:86px;border-radius:16px;background:linear-gradient(160deg,rgba(255,255,255,.28),rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.4);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;font-size:11.5px;font-weight:700;padding:0}
+.ic{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;flex:none;border-radius:12px;color:#12357A;background:linear-gradient(160deg,#FFFFFF 0%,#E4ECF8 100%);border:1px solid rgba(255,255,255,.95);box-shadow:inset 0 1px 0 #fff,inset 0 -3px 6px rgba(18,53,122,.10),0 6px 12px rgba(18,53,122,.14),0 1px 2px rgba(18,53,122,.12)}
+.ic svg{position:relative;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.icd{color:#fff;background:linear-gradient(160deg,#3A6CCB 0%,#12357A 58%,#0A2252 100%);border-color:rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -3px 6px rgba(0,0,0,.25),0 8px 16px rgba(18,53,122,.35)}
+.ich{color:#fff;background:linear-gradient(160deg,rgba(255,255,255,.30),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 18px rgba(0,0,0,.28)}
+.relh{display:flex;justify-content:space-between;align-items:center}
+.relh b{font-size:19px;font-weight:800}
+.va{font-size:13px;font-weight:700;color:#E2600F;background:none;border:0;padding:0}
+.relh .va{color:#FF8A3D}
+.rels{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px 4px;scrollbar-width:none}
+.rc{flex:0 0 100%;scroll-snap-align:center;background:#fff;color:#1F1A1C;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:14px;box-shadow:0 14px 28px rgba(0,0,0,.25)}
+.badge{align-self:flex-start;font-size:11.5px;font-weight:700;color:#1A56C9;background:#E3ECFC;padding:4px 10px;border-radius:8px}
+.rt{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.rt div{display:flex;flex-direction:column;gap:2px}.rt .amt{align-items:flex-end}
+.rt b{font-size:16px;font-weight:800}.rt .amt b{font-size:21px}
+.rt small{font-size:11.5px;color:#6B6064}
+.acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.acts button{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;color:#1F1A1C;font-size:11px;font-weight:600;line-height:1.25;padding:0;min-height:72px}
+.acts .ic{width:42px;height:42px;border-radius:50%}
+.stl{border-radius:10px;padding:9px 12px;font-size:12px;display:flex;gap:8px;align-items:center}
+.stl.g{background:#E4F6EB;color:#0C5A2E}.stl.w{background:#FFF3D1;color:#7a5000}
+.dots{display:flex;gap:5px;justify-content:center}
+.dots i{width:5px;height:5px;border-radius:3px;background:rgba(255,255,255,.5);transition:width .2s}
+.dots i.on{width:16px;background:#fff}
+.sec{padding:0 16px;display:flex;flex-direction:column;gap:14px}
+.h2{margin:0;font:800 19px 'Plus Jakarta Sans',sans-serif;color:#1F1A1C}
+.sh{display:flex;justify-content:space-between;align-items:center}
+.card{background:#fff;border:1px solid #DCE5F2;border-radius:16px}
+.rems{display:flex;gap:12px;overflow-x:auto;margin-right:-16px;padding:0 16px 6px 0;scrollbar-width:none}
+.rem{flex:0 0 280px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.tagd{font-size:11px;font-weight:800;color:#fff;padding:4px 10px;border-radius:6px}
+.rem .bt{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+.rem .bt div{display:flex;flex-direction:column;gap:2px}
+.rem b{font-size:16px;font-weight:800}.rem small{font-size:11.5px;color:#6B6064}
+.pay{font-size:12px;font-weight:800;color:#fff;background:linear-gradient(180deg,#FF8A3D,#F36F21);border-radius:999px;padding:8px 16px;border:0;box-shadow:0 4px 10px rgba(243,111,33,.35);white-space:nowrap}
+.tabs2{display:flex;border-bottom:1px solid #DCE5F2}
+.tabs2 button{flex:1;border:0;background:none;min-height:44px;font-size:14.5px;font-weight:800;color:#6B6064;border-bottom:3px solid transparent}
+.tabs2 button.on{color:#12357A;border-color:#F26A1F}
+.rowb{width:100%;min-height:56px;display:flex;align-items:center;gap:12px;padding:0 14px;border:0;border-bottom:1px solid #DCE5F2;background:none;color:#1F1A1C;font-size:14px;font-weight:600;text-align:left}
+.rowb:last-child{border-bottom:0}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{font:800 11.5px 'Plus Jakarta Sans',sans-serif;min-height:40px;padding:0 14px;border-radius:999px;display:flex;align-items:center;gap:6px;white-space:nowrap;background:none;border:1.5px solid #F36F21;color:#C2500B}
+.pill.h{border:1px solid #C9D7EE;color:#1F1A1C;font-weight:600;font-size:13px}
+.note{font-size:11.5px;color:#7a8193;margin:0;padding:0 16px}
+.bn{position:absolute;left:10px;right:10px;bottom:12px;border-radius:20px;background:#fff;border:1px solid #E3E7EE;box-shadow:0 10px 24px rgba(18,53,122,.16);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px 6px;z-index:3}
+.bn span{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:700;color:#3B4456;border-top:3px solid transparent}
+.bn span.on{color:#E2600F;border-color:#E2600F}
+.bn svg{stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<div class="wrap">
+<section class="stage">
+  <h1>Voice-to-Navigate POC</h1>
+  <p class="sub">Tap the mic or Ask and just talk. The assistant speaks one question at a time and listens for your answer, checks whether what you want is on this screen, then answers, opens it, or tells you it is not here. Customer and accounts are dummy data.</p>
+  <div class="phone"><div class="screen" id="screen">
+    <div class="home" id="home">
+      <div class="hd">
+        <div class="hrow">
+          <button class="ib" type="button" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+          <form class="search typing" id="qf">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E2600F" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            <input id="q" placeholder="Search or speak" autocomplete="off" aria-label="Search or speak">
+            <button type="button" class="mic" id="mic" aria-label="Speak" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+            <button class="send" aria-label="Go"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          </form>
+        </div>
+        <div class="hello">
+          <div class="who"><span class="av">R</span><b>Hi, Rohan</b><span style="opacity:.85">›</span></div>
+          <div class="r"><span class="bell" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg></span><span class="lng">English ⌄</span></div>
+        </div>
+        <div class="chips" id="chips"></div>
+        <div class="relh"><b>Your relations</b><button class="va" type="button">View all ›</button></div>
+        <div class="rels" id="rels"></div>
+        <div class="dots" id="dots"></div>
+      </div>
+
+      <div class="sec">
+        <div class="sh"><h2 class="h2">Reminders</h2><button class="va" type="button">View all ›</button></div>
+        <div class="rems" id="rems"></div>
+      </div>
+
+      <div class="sec">
+        <div class="tabs2" role="tablist"><button type="button" class="on" data-t="docs">Documents &amp; statements</button><button type="button" data-t="pay">Loan payments</button></div>
+        <div class="card" id="dp" style="overflow:hidden"></div>
+      </div>
+
+      <div class="sec">
+        <div class="sh"><h2 class="h2">Your account</h2><button class="va" type="button">View all ›</button></div>
+        <div class="pills"><button type="button" class="pill" data-go="profile">MANAGE YOUR PROFILE</button><button type="button" class="pill" data-go="bank_change">MANAGE BANK ACCOUNT</button><button type="button" class="pill" data-go="bank_change">E-NACH MANDATE</button></div>
+      </div>
+
+      <div class="sec">
+        <h2 class="h2">Need help?</h2>
+        <div class="pills" id="help"></div>
+      </div>
+      <p class="note">Sample customer Rohan, with dummy accounts.</p>
+    </div>
+
+<style>
+#target{display:none;flex-direction:column;flex:1;min-height:0}
+.thd{background:linear-gradient(180deg,#0C3A47 0%,#0A2F3B 100%);color:#fff;padding:12px 16px 20px;border-radius:0 0 24px 24px;display:flex;align-items:center;gap:8px}
+.thd h2{font:800 19px 'Plus Jakarta Sans',sans-serif}
+.tv{flex:1;overflow-y:auto;padding:18px 16px 24px;display:flex;flex-direction:column;gap:12px}
+.tcard{padding:16px;display:flex;flex-direction:column;gap:10px}
+.tcard .who{display:flex;align-items:center;gap:12px}
+.tcard .who .ic{width:42px;height:42px}
+.tcard .who b{display:block;font-size:15px;font-weight:800}.tcard .who small{font-size:11.5px;color:#6B6064}
+.sk{height:10px;border-radius:6px;background:#EEF1F6}
+.cta{width:100%;height:48px;border:0;border-radius:999px;background:linear-gradient(180deg,#FF8A3D,#F36F21);color:#fff;font-weight:800;font-size:14px;margin-top:6px;box-shadow:0 6px 14px rgba(243,111,33,.3)}
+.otp{align-self:flex-start;font-size:11.5px;font-weight:700;background:#FFE3CF;color:#8A3A06;border-radius:6px;padding:4px 9px}
+.tnote{font-size:11.5px;color:#7a8193;margin:0}
+.fb{background:#0A2F3B;color:#fff;border-radius:16px;padding:14px;font-size:13.5px;font-weight:600}
+.fb .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.fb button{flex:1;min-height:42px;border-radius:999px;border:0;background:#fff;color:#0A2F3B;font-weight:800}
+.fb button[data-y="0"]{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)}
+.fb select{width:100%;height:42px;border-radius:12px;margin-top:10px;color:#1F1A1C;background:#fff;border:0;padding:0 8px;font:inherit}
+</style>
+    <div id="target">
+      <div class="thd"><button class="ib" id="back" type="button" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h2 id="tt">Screen</h2></div>
+      <div class="tv">
+        <div class="card tcard"><div class="who"><span class="ic icd" id="tic"></span><div><b id="trel"></b><small id="tsub"></small></div></div><div class="sk" style="width:72%"></div><div class="sk" style="width:92%"></div><div class="sk" style="width:58%"></div><span class="otp" id="totp" hidden>OTP step runs here, unchanged</span><button class="cta" id="tcta" type="button">Continue</button></div>
+        <p class="tnote">Placeholder for the live journey. In the app this is the existing screen.</p>
+      </div>
+    </div>
+
+    <nav class="bn" id="bn" aria-label="App navigation">
+      <span><svg width="22" height="22" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8M3 10a2 2 0 0 1 .71-1.53l7-6a2 2 0 0 1 2.58 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Home</span>
+      <span class="on"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 11a9 9 0 0 1 18 0M21 11v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3M21 16v2a4 4 0 0 1-4 4h-5"/></svg>Service</span>
+      <span><svg width="22" height="22" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"/></svg>More</span>
+      <span><svg width="22" height="22" viewBox="0 0 24 24"><path d="M6 3h12M6 8h12M6 13l8.5 8M6 13h3M9 13c6.67 0 6.67-10 0-10"/></svg>Pay EMIs</span>
+      <span><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</span>
+    </nav>
+
+<style>
+.hl{outline:3px solid #F36F21;outline-offset:3px;animation:hlp 1.1s ease-in-out 4}
+@keyframes hlp{50%{outline-color:rgba(243,111,33,.2)}}
+.rec{animation:p 1.2s ease-in-out infinite}
+@keyframes p{50%{box-shadow:0 0 0 10px rgba(243,111,33,.25)}}
+.cvbtn{position:absolute;right:16px;bottom:88px;z-index:4;height:48px;padding:0 18px 0 14px;border-radius:999px;border:0;background:linear-gradient(180deg,#FF8A3D,#F36F21);color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 18px rgba(243,111,33,.4)}
+.cv{position:absolute;left:0;right:0;bottom:0;height:60%;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -12px 30px rgba(10,47,59,.25);display:none;flex-direction:column;z-index:8}
+.cv.on{display:flex}.cv.on~.cvbtn,.cv.on+.cvbtn{display:none}
+.cv.mini{height:auto;max-height:46%}
+.cv.mini .msgs{max-height:120px}
+.cv.mini #cvm svg{transform:rotate(180deg)}
+.cvh{display:flex;align-items:center;gap:10px;padding:12px 10px 10px 16px;border-bottom:1px solid #E8EDF4}
+.cvh button{width:40px;height:40px;border:0;background:#F3F5F8;border-radius:50%;display:grid;place-items:center;color:#1F1A1C;padding:0}
+.bav{width:34px;height:34px;border-radius:50%;background:linear-gradient(160deg,#3A6CCB,#12357A);display:grid;place-items:center;flex:none}
+.bav i{width:12px;height:12px;border-radius:50%;background:#FF8A3D;box-shadow:0 0 0 3px rgba(255,138,61,.35)}
+.cv.speaking .bav i{animation:p 1s ease-in-out infinite}
+.cvt{flex:1;display:flex;flex-direction:column}.cvt b{font-size:15px;font-weight:800}.cvt small{font-size:11.5px;color:#1E9E5A;font-weight:600}
+.msgs{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.b{max-width:84%;padding:10px 13px;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.b.bot{align-self:flex-start;background:#F3F5F8;border-radius:16px 16px 16px 4px;color:#1F1A1C}
+.b.me{align-self:flex-end;background:#0A2F3B;color:#fff;border-radius:16px 16px 4px 16px}
+.b.live{opacity:.75;font-style:italic}
+.b.dots{display:flex;align-items:center;gap:4px;color:#6B6064;font-size:12.5px}
+.b.dots i{width:6px;height:6px;border-radius:50%;background:#9AA3B2;animation:bd 1s infinite}
+.b.dots i:nth-child(2){animation-delay:.15s}.b.dots i:nth-child(3){animation-delay:.3s}.b.dots span{margin-left:6px}
+@keyframes bd{50%{opacity:.25;transform:translateY(-2px)}}
+.qr{display:flex;gap:8px;flex-wrap:wrap;padding:0 14px 8px}
+.qr:empty{display:none}
+.qr button{min-height:36px;padding:0 14px;border-radius:999px;border:1.5px solid #F36F21;background:#fff;color:#C2500B;font-weight:700;font-size:12.5px}
+.cv{left:12px;right:12px;bottom:14px;height:auto!important;max-height:none!important;border-radius:22px;background:#0A2F3B;color:#fff;box-shadow:0 14px 30px rgba(10,47,59,.45);flex-direction:row;align-items:center;gap:12px;padding:12px 10px 12px 14px}
+.vorb{width:46px;height:46px;border-radius:50%;background:linear-gradient(160deg,#3A6CCB,#12357A);display:grid;place-items:center;flex:none;position:relative}
+.vorb i{width:16px;height:16px;border-radius:50%;background:#FF8A3D;transition:transform .2s}
+.cv.speaking .vorb i{animation:vs .6s ease-in-out infinite alternate}
+@keyframes vs{to{transform:scale(1.7)}}
+.cv.listening .vorb{background:linear-gradient(180deg,#FF8A3D,#F36F21);animation:p 1.2s ease-in-out infinite}
+.cv.listening .vorb i{background:#fff}
+.cv.thinking .vorb i{width:22px;height:22px;background:none;border:3px solid rgba(255,255,255,.3);border-top-color:#FF8A3D;animation:s .8s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.vtx{flex:1;display:flex;flex-direction:column;gap:3px}
+.vtx small{font-size:11px;font-weight:700;color:#9FC6D1;text-transform:none}
+.vtx b{font-size:14.5px;font-weight:700;line-height:1.35;color:#fff;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.vtx span{font-size:12.5px;color:#FFB98A;font-style:italic;overflow-wrap:anywhere}
+.vtx span:empty{display:none}
+.vbtn{width:42px;height:42px;border-radius:50%;border:0;display:grid;place-items:center;flex:none;padding:0;background:rgba(255,255,255,.12);color:#fff}
+.vmic{background:linear-gradient(180deg,#FF8A3D,#F36F21)}
+.vmic.rec{background:#fff;color:#F36F21}
+.cin{display:flex;align-items:center;gap:8px;padding:8px 12px 14px;border-top:1px solid #E8EDF4}
+.cin input{flex:1;height:44px;border-radius:14px;border:1px solid #DCE5F2;background:#F3F5F8;padding:0 12px;font:500 15px 'Plus Jakarta Sans',sans-serif;color:#1F1A1C;outline:0}
+.cin input:focus{border-color:#F36F21}
+.cmic,.csend{width:44px;height:44px;border-radius:12px;border:0;display:grid;place-items:center;flex:none;padding:0}
+.cmic{background:linear-gradient(180deg,#FF8A3D,#F36F21);color:#fff}.cmic[hidden]{display:none}
+.csend{background:#12357A;color:#fff}
+.scrim{position:absolute;inset:0;background:rgba(10,30,40,.5);display:none;z-index:10}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;padding:20px 16px 22px;display:none;z-index:11;max-height:80%;overflow-y:auto}
+.sheet h3{font:800 18px 'Plus Jakarta Sans',sans-serif}
+.sheet p{font-size:13px;color:#6B6064;margin:4px 0 14px}
+.sheet .opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1px solid #DCE5F2;border-radius:14px;padding:12px 14px;margin-bottom:8px;min-height:56px;color:#1F1A1C;font-weight:700;font-size:14px}
+.sheet .opt small{display:block;color:#6B6064;font-size:11.5px;font-weight:500}
+.sheet .opt .ic{width:36px;height:36px}
+.sheet .ghost{background:none;border:0;color:#E2600F;font-weight:800;min-height:44px;padding:0}
+.toast{position:absolute;left:16px;right:16px;bottom:88px;background:#0A2F3B;color:#fff;border-radius:14px;padding:12px 14px;font-size:13.5px;font-weight:600;z-index:12;display:none}
+</style>
+    <button type="button" class="cvbtn" id="cvbtn" aria-label="Open service assistant"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg>Ask</button>
+    <div class="cv" id="cv" role="status" aria-live="polite" aria-label="Voice assistant">
+      <span class="vorb" aria-hidden="true"><i></i></span>
+      <div class="vtx"><small id="cvs">Voice assistant</small><b id="vq"></b><span id="vy"></span></div>
+      <button type="button" class="vbtn vmic" id="vmic" aria-label="Talk"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <button type="button" class="vbtn" id="cvx" aria-label="End voice assistant"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <div hidden><button type="button" id="cvm"></button><div id="msgs"></div><div id="qr"></div><form id="cf"><input id="ci"><button type="button" id="cmic" hidden></button></form></div>
+    </div>
+    <div class="scrim" id="scrim"></div>
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+    <div class="toast" id="toast" role="status"></div>
+  </div></div>
+</section>
+
+<style>
+.lab{padding:24px 20px 40px;display:flex;flex-direction:column;gap:18px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 14px;min-height:44px;color:var(--mute);border-bottom:2px solid transparent;font-weight:500;flex:none}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+.pane{display:none;flex-direction:column;gap:16px}.pane.on{display:flex}
+.lab h2{font-size:26px}
+.lab p{margin:0;color:var(--mute);max-width:70ch}
+.f{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.f label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+.f input[type=text],.f input[type=number],select.s{height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px}
+.f input[type=number]{width:96px}
+.chk{flex-direction:row!important;align-items:center;gap:8px!important;min-height:44px;font-size:15px!important;color:var(--ink)!important}
+.chk input{width:20px;height:20px}
+.st{display:grid;gap:6px;font-size:14px}
+.st div{display:flex;gap:10px}.st b{width:110px;flex:none;font-weight:600}
+.ok{color:var(--acc)}.no{color:var(--bad)}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:600}
+.btn.alt{background:none;color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.kpis div{background:var(--bg);padding:12px 14px}
+.kpis b{display:block;font-family:'Space Grotesk',sans-serif;font-size:30px;line-height:1.1}
+.kpis span{font-size:13px;color:var(--mute)}
+.kpis .hl{background:var(--field)}
+.bars{display:grid;gap:6px;font-size:14px}
+.bars .r{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 64px;gap:10px;align-items:center}
+.bars .t{height:14px;background:var(--line);border-radius:4px;overflow:hidden}
+.bars .t i{display:block;height:100%;background:var(--acc)}
+.bars em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mute);font-weight:600;white-space:nowrap}
+td select{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);max-width:150px}
+textarea{width:100%;min-height:180px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);font:13px/1.5 ui-monospace,Menlo,monospace}
+.prog{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.tag.g{background:light-dark(#E4F6EB,#0f2a1c);border-color:transparent}.tag.r{color:var(--bad);border-color:currentColor}
+.small{font-size:13px;color:var(--mute)}
+</style>
+<section class="lab">
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-p="setup">Setup</button>
+    <button role="tab" aria-selected="false" data-p="log">Log</button>
+    <button role="tab" aria-selected="false" data-p="test">Test set</button>
+  </div>
+
+  <div class="pane on" id="p-setup">
+    <h2>Talk to the assistant, answer its questions</h2>
+    <p>Enter your name, then talk to the assistant on the phone. It asks one question per step: what you need, which account, whether to open it, and whether it was right. Answer by voice, typing or the reply chips. Every request and your answers are saved on this iPad; export the CSV to share results.</p>
+    <div class="f">
+      <label>Tester name<input type="text" id="tester" placeholder="e.g. Priya" maxlength="40"></label>
+    </div>
+    <div class="st" id="status"></div>
+    <h3 style="font-size:18px;margin-top:6px">Routing settings</h3>
+    <div class="f">
+      <label>Route when confidence ≥<input type="number" id="cr" min="0" max="1" step="0.05" value="0.80"></label>
+      <label>Suggest when ≥<input type="number" id="cs" min="0" max="1" step="0.05" value="0.50"></label>
+      <label class="chk"><input type="checkbox" id="cru" checked>Rules tier</label>
+      
+      <label class="chk"><input type="checkbox" id="cvo" checked>Bot speaks</label>
+      <label class="chk"><input type="checkbox" id="chf" checked>Hands-free</label>
+      <label>Listen in<select class="s" id="clang"><option value="en-IN">English (India), handles Hinglish</option><option value="hi-IN">Hindi</option></select></label>
+    </div>
+    <p class="small">Hands-free: after the bot finishes a question, the mic opens by itself; pause for about 2 seconds to send your answer. If Safari blocks that, one tap keeps the mic on for the whole chat. This iPad build runs without the AI step: keyword rules decide the action, answer the 3 on-screen facts (Flexi Loan interest due, TV Loan EMI, EMI Card limit) and flag anything not on this screen. Uses Safari's speech recognition, so keep Dictation on in iPad Settings. Use dummy data only.</p>
+  </div>
+
+  <div class="pane" id="p-log">
+    <h2 id="lhd">Log on this iPad</h2>
+    <div class="kpis" id="kpis"></div>
+    <div><h3 style="font-size:16px;margin-bottom:8px">Accuracy by language (marked attempts)</h3><div class="bars" id="lbars"></div></div>
+    <div class="f"><button class="btn" id="lx">Export CSV</button><button class="btn alt" id="lc">Copy CSV</button><span class="small" id="lnote"></span></div>
+    <div class="scroll"><table class="stack" id="ltab"></table></div>
+  </div>
+
+  <div class="pane" id="p-test">
+    <h2>Run the golden test set</h2>
+    <p>One phrase per line: phrase | expected | language. Expected is an action id, info (answer is on screen) or none (not on this screen). 110 starter phrases are loaded; edit or paste your own. Runs as typed text, so it measures routing, not speech recognition.</p>
+    <textarea id="ts" spellcheck="false" aria-label="Test set"></textarea>
+    <div class="f"><button class="btn" id="tr">Run test set</button><button class="btn alt" id="tstop" disabled>Stop</button><label class="chk"><input type="checkbox" id="tlog">Also save to the log</label></div>
+    <div class="prog"><i id="tp"></i></div><span class="small" id="tpn"></span>
+    <div id="tres" style="display:flex;flex-direction:column;gap:16px"></div>
+  </div>
+</section>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+const RELS=[
+ {id:'fl',name:'Flexi Loan',last4:'3069',product:'flexi_loan',kind:'loan',meta:'₹4,210 interest due on 5 Jan',title:'FLEXI LOAN',acc:'Loan A/c ••3069',amtL:'Interest due',amt:'₹4,210',st:'w',stT:'Interest of ₹4,210 due on 5 Jan',acts:['pay_emi','soa_download','interest_certificate','bank_change'],fact:'Flexi Loan ••3069: interest of ₹4,210 is due on 5 Jan'},
+ {id:'cd',name:'Consumer Durable Loan (TV)',last4:'7741',product:'consumer_durable_loan',kind:'loan',meta:'EMI ₹2,150 · 6 of 12 paid',title:'TV LOAN',acc:'Loan A/c ••7741',amtL:'Monthly EMI',amt:'₹2,150',st:'g',stT:"This month's instalment cleared successfully",acts:['pay_emi','soa_download','repayment_schedule','bank_change'],fact:'TV Loan (consumer durable) ••7741: monthly EMI ₹2,150; this month\'s instalment is cleared; next EMI of ₹2,150 is on 10 Jan by e-NACH'},
+ {id:'ec',name:'EMI Card',last4:'5530',product:'emi_card',kind:'card',meta:'Active · limit ₹1,20,000',title:'EMI CARD',acc:'Card ••5530',amtL:'Available limit',amt:'₹1,20,000',st:'g',stT:'Card active and ready to use',acts:['emi_card_block','help_support'],fact:'EMI Card ••5530: active, available limit ₹1,20,000'}];
+const P={pay_emi:'M6 3h12M6 8h12M6 13l8.5 8M6 13h3M9 13c6.67 0 6.67-10 0-10',soa_download:'M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1zM16 8h-6M16 12h-6M12 16h-2',interest_certificate:'M15.48 12.89 17 22l-5-3-5 3 1.52-9.11M12 14a6 6 0 1 0 0-12 6 6 0 0 0 0 12z',repayment_schedule:'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',bank_change:'M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l8 5H4z',emi_card_block:'M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM7 11V7a5 5 0 0 1 10 0v4',profile:'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',help_support:'M7.9 20A9 9 0 1 0 4 16.1L2 22z'};
+const svg=(d,s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const SHORT={pay_emi:'Make payment',soa_download:'Statement of account',interest_certificate:'Interest certificate',repayment_schedule:'Repayment schedule',bank_change:'Change bank',emi_card_block:'Block / unblock',help_support:'Get help'};
+const INTENTS={
+ soa_download:{label:'Statement of account',needs:'loan',cta:'Download statement',desc:'download or view the statement of account / transaction history of a loan'},
+ repayment_schedule:{label:'Repayment schedule',needs:'loan',cta:'View schedule',desc:'EMI schedule, EMIs left, next EMI date, loan end date, tenure'},
+ interest_certificate:{label:'Interest certificate',needs:'loan',cta:'Download certificate',desc:'interest or provisional certificate for income tax / ITR'},
+ pay_emi:{label:'Pay EMI or dues',needs:'loan',cta:'Pay now',desc:'pay an EMI, overdue, interest or any due amount on a loan'},
+ bank_change:{label:'Bank and mandate change',needs:'loan',cta:'Change bank account',desc:'change the bank account, NACH mandate or auto-debit used for EMIs'},
+ emi_card_block:{label:'EMI Card block / unblock',needs:'card',cta:'Block or unblock card',desc:'block, unblock, freeze or report a lost or stolen EMI Card'},
+ profile:{label:'Profile',needs:null,cta:'Edit details',desc:'view or update profile: name, email, mobile number, address'},
+ help_support:{label:'Help and Support',needs:null,cta:'Chat or call us',desc:'talk to customer care, raise a complaint, get help with a problem'}};
+const IDS=Object.keys(INTENTS);
+const SENS=['bank_change','emi_card_block'];
+const name=id=>id==='none'?'Not on this screen':id==='info'?'Answer from screen':INTENTS[id]?.label||id;
+const RULES={
+ soa_download:[[/\bstatements?\b/,2],[/\bsoa\b/,2],[/\bhis[a]+b\b/,1],[/स्टेटमेंट|विवरण/,2],[/\btransactions?\b/,1]],
+ repayment_schedule:[[/\bschedule\b/,2],[/\b(emis?|kisht\w*)\b.*\b(left|baaki|baki|remaining)\b/,2],[/\b(kab khatam|end)\b/,1],[/\bamorti[sz]ation\b/,2],[/\btenure\b/,2],[/बाकी/,2],[/\bnext emi\b|\bemi dates?\b/,2]],
+ interest_certificate:[[/\bcertificate\b/,2],[/\bitr\b|\bincome tax\b|\btax\b/,1],[/प्रमाणपत्र|सर्टिफिकेट/,2]],
+ pay_emi:[[/\bpay\b|\bpayment\b/,2],[/\bbhar(na|ni|o)\b/,2],[/\boverdue\b|\bdues?\b/,1],[/भर|पेमेंट|भुगतान/,2],[/₹\s?\d+/,1],[/\bmiss\b/,1]],
+ bank_change:[[/\bbank\b/,2],[/\bmandate\b|\bnach\b|\bauto ?(pay|debit)\b/,2],[/\baccount number\b/,1],[/बैंक/,2],[/\bdebited\b|\bkatni\b/,1]],
+ emi_card_block:[[/\b(un)?block\b/,2],[/\blost\b|\bstole|\bkho\b|\bchori\b|\bgum\b/,2],[/\bfreeze\b|\bdisable\b/,2],[/ब्लॉक|खो|गुम|चोरी/,2],[/\bchalu\b/,1]],
+ profile:[[/\bprofile\b/,2],[/\bemail\b|\baddress\b|\bmobile number\b/,2],[/\b(my|meri|mere) details\b|\bpersonal information\b/,2],[/प्रोफाइल/,2],[/\bnaam\b|\bname\b/,1],[/\bsettings\b/,1]],
+ help_support:[[/\bhelp\b|\bsupport\b/,2],[/\bcustomer care\b|\bagent\b|\bcall me\b|\bbaat\b/,2],[/\bcomplaint\b|\bshikayat\b/,2],[/मदद|सहायता/,2],[/\bproblem\b/,1]]};
+const HW=/\b(hai|hain|karna|karni|karo|chahiye|mera|meri|mere|mujhe|ka|ki|ke|kitni|kitne|kab|kya|dikhao|bhejo|baaki|baki|gaya|gayi|wala|wapas|naya|badalna|bharna|kisi|aur|se|ho|kaise|jaldi|nahi|karun|darj|manga|katni|mein|saal|ke liye)\b/i;
+const lang=t=>/[ऀ-ॿ]/.test(t)?'hi':HW.test(t)?'hinglish':'en';
+const LN={en:'English',hi:'Hindi (Devanagari)',hinglish:'Hinglish'};
+
+const cfg={route:.8,sug:.5,rules:true,ai:false,voice:true,hands:true,lang:'en-IN'};
+let D=null,S=null,DB=null,DL=null,T=null,aiState='checking',dbState='checking',micState='checking',ttsState='checking';
+let log=[],busy=false,cur=null,openedAt=0;
+let tester='';try{tester=localStorage.getItem('vn-tester')||''}catch(e){}
+$('#tester').value=tester;
+$('#tester').oninput=e=>{tester=e.target.value.trim();try{localStorage.setItem('vn-tester',tester)}catch(x){}};
+
+function score(t){const s=t.toLowerCase();return IDS.map(id=>[id,RULES[id].reduce((a,[re,w])=>a+(re.test(s)?w:0),0)]).sort((a,b)=>b[1]-a[1])}
+function hintOf(t){const s=t.toLowerCase(),m=s.match(/\b(\d{4})\b/);let p=null;if(/\b(tv|television|consumer|durable)\b|टीवी/.test(s))p='consumer_durable_loan';else if(/\b(flexi|personal)\b|फ्लेक्सी/.test(s))p='flexi_loan';else if(/\bcard\b|कार्ड/.test(s))p='emi_card';return{last4:m?m[1]:null,product:p}}
+const PROMPT=t=>`You are the service assistant on the "Services" (My Account) screen of an Indian lending app. The customer may speak or type in English, Hindi (Devanagari) or Hinglish (Hindi in Roman letters mixed with English), and speech-to-text may have errors.
+
+ACTIONS available on this screen (navigate):
+${IDS.map(id=>`- ${id}: ${INTENTS[id].desc}`).join('\n')}
+
+FACTS shown on this screen (answer questions only from these):
+${RELS.map(r=>`- ${r.id}: ${r.fact}`).join('\n')}
+- Customer name: Rohan
+
+Decide what the customer wants:
+- "navigate": they want to do one of the ACTIONS.
+- "info": they ask a question whose answer is in the FACTS. Put a one-sentence answer in "answer", using only the facts, in the same language style the customer used.
+- "not_available": anything else, including actions or details that are not listed (for example foreclosure, NOC, part-payment, new loans, FD, insurance, rates, fees, or any fact not shown). Never guess or invent.
+
+Customer said: """${t}"""
+
+Reply with JSON only, no prose:
+{"type": "navigate" | "info" | "not_available", "intent": "<action id or null>", "answer": "<answer for info, else null>", "fact": "fl" | "cd" | "ec" | null, "confidence": <0 to 1>, "alternatives": [<up to 2 other action ids>], "relation_hint": {"product": "flexi_loan" | "consumer_durable_loan" | "emi_card" | null, "last4": "<4 digits if said, else null>"}}`;
+
+let aiErr='';
+const NOT_HERE=/\b(foreclos\w*|noc|ndc|part[- ]?pay\w*|prepay\w*|new loan|home loan|gold loan|personal loan apply|apply|fd|fixed deposit|insurance|policy|cibil|credit score|rates?|recharge|flight|weather|joke|cricket)\b|नया लोन/;
+function infoOf(t){
+ const s=t.toLowerCase(),q=/\b(when|kab|kitna|kitni|how much|what|kya|amount|due date|paid|clear(ed)?|ho gay[ai]|hua|status|active)\b|कब|कितन|क्या/;
+ if(/\b(interest|byaj|due|dues|bakaya)\b|ब्याज/.test(s)&&q.test(s)&&!/\b(pay|bhar\w*|certificate|cert)\b/.test(s))return{f:'fl',a:'Interest of ₹4,210 is due on 5 Jan on your Flexi Loan ending 3069.'};
+ if(/\bemis?\b|ईएमआई|किश्त|किस्त/.test(s)&&(q.test(s)||/\b(next|agli)\b|अगली/.test(s))&&!/\b(left|baaki|baki|remaining|schedule|pay|bhar\w*|miss|dates?|bank|debit\w*|katni)\b|बाकी|भर/.test(s))return{f:'cd',a:'Your TV Loan EMI is ₹2,150. This month\'s instalment is cleared, and the next one is due on 10 Jan.'};
+ if(/\blimit\b|लिमिट/.test(s)&&!/\b(increase|badha\w*)\b/.test(s))return{f:'ec',a:'Your EMI Card ending 5530 is active, with an available limit of ₹1,20,000.'};
+ return null;
+}
+async function resolve(t){
+ const sc=score(t),top=sc[0],sec=sc[1],h=hintOf(t);
+ const base={answer:'',fact:null};
+ const inf=infoOf(t);if(inf)return{type:'info',intent:null,conf:.9,tier:'rules',alts:[],hint:h,answer:inf.a,fact:inf.f};
+ if(NOT_HERE.test(t.toLowerCase()))return{...base,type:'not_available',intent:null,conf:.9,tier:'rules',alts:[],hint:h};
+ if(cfg.rules&&top[1]>=2&&sec[1]===0)return{...base,type:'navigate',intent:top[0],conf:.92,tier:'rules',alts:[],hint:h};
+ if(cfg.ai&&S){
+  for(let i=0;i<3;i++){
+   try{
+    const v=await S.json(PROMPT(t),{modelTier:'quick'});
+    let type=['navigate','info','not_available'].includes(v?.type)?v.type:'not_available';
+    const intent=IDS.includes(v?.intent)?v.intent:null;
+    const answer=typeof v?.answer==='string'?v.answer.slice(0,300):'';
+    if(type==='navigate'&&!intent)type='not_available';
+    if(type==='info'&&!answer)type='not_available';
+    const conf=Math.max(0,Math.min(1,Number(v?.confidence)||0));
+    const alts=(Array.isArray(v?.alternatives)?v.alternatives:[]).filter(a=>IDS.includes(a)&&a!==intent).slice(0,2);
+    const rh=v?.relation_hint||{};
+    return{type,intent:type==='navigate'?intent:null,answer:type==='info'?answer:'',fact:['fl','cd','ec'].includes(v?.fact)?v.fact:null,conf,tier:'ai',alts,hint:{product:['flexi_loan','consumer_durable_loan','emi_card'].includes(rh.product)?rh.product:h.product,last4:/^\d{4}$/.test(String(rh.last4??''))?String(rh.last4):h.last4}};
+   }catch(e){
+    if(e?.code==='rate_limited'&&i<2){await sleep(3000*(i+1));continue}
+    if(e?.code==='not_granted'){S=null;aiState='declined';status()}
+    aiErr=e?.code||'error';break;
+   }
+  }
+ }
+ const alts=sc.filter(x=>x[1]>0).slice(1,3).map(x=>x[0]);
+ if(top[1]>=2)return{...base,type:'navigate',intent:top[0],conf:sec[1]===0?.85:.6,tier:'rules',alts,hint:h};
+ if(top[1]>=1)return{...base,type:'navigate',intent:top[0],conf:.55,tier:'rules',alts,hint:h};
+ return{...base,type:'not_available',intent:null,conf:.1,tier:'rules',alts:[],hint:h};
+}
+const decide=r=>r.type==='info'?'info':r.type==='not_available'?'not_available':r.conf>=cfg.route?'route':r.conf>=cfg.sug?'clarify':'unclear';
+const verdict=r=>r.type==='info'?'info':r.type==='not_available'?'none':r.intent;
+function pickRel(intent,h){const need=INTENTS[intent]?.needs;if(!need)return{rel:null};const el=RELS.filter(r=>r.kind===need);if(el.length===1)return{rel:el[0]};let m=el.filter(r=>h.last4&&r.last4===h.last4);if(!m.length)m=el.filter(r=>h.product&&r.product===h.product);return m.length===1?{rel:m[0]}:{choices:el}}
+
+/* home render */
+const CHIPS=[['Payments','pay_emi','M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v3h-4a2 2 0 0 0 0 4h4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5'],['Documents','soa_download','M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8'],['Schedule','repayment_schedule',P.repayment_schedule],['Account','profile',P.profile],['Help','help_support',P.help_support]];
+$('#chips').innerHTML=CHIPS.map(([t,i,d])=>`<button type="button" data-go="${i}"><span class="ic ich" style="width:40px;height:40px">${svg(d)}</span>${t}</button>`).join('');
+$('#rels').innerHTML=RELS.map(r=>`<div class="rc" data-el="rel-${r.id}"><span class="badge">● Active</span><div class="rt"><div><b>${esc(r.title)}</b><small>${esc(r.acc)}</small></div><div class="amt"><small>${esc(r.amtL)}</small><b>${esc(r.amt)}</b></div></div><div class="acts">${r.acts.map(i=>`<button type="button" data-go="${i}" data-rel="${r.id}"><span class="ic icd">${svg(P[i])}</span>${esc(SHORT[i])}</button>`).join('')}</div><div class="stl ${r.st}">${r.st==='g'?'<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#1E9E5A"/><path d="M7.5 12.5l3 3 6-6" fill="none" stroke="#fff" stroke-width="2.4"/></svg>':'<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#F0A81C"/><path d="M12 7v6M12 16.5v.5" stroke="#fff" stroke-width="2.4"/></svg>'}${esc(r.stT)}</div></div>`).join('');
+$('#dots').innerHTML=RELS.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('');
+$('#rels').onscroll=e=>{const el=e.target,i=Math.round(el.scrollLeft/(el.clientWidth||1));document.querySelectorAll('#dots i').forEach((d,k)=>d.classList.toggle('on',k===i))};
+const REMS=[['Due soon · 5 Jan','#D92D20','Flexi Loan','Loan A/c ••3069 · interest','₹4,210','PAY NOW','fl'],['Upcoming · 10 Jan','#2F6FE0','TV Loan','Loan A/c ••7741 · e-NACH active','₹2,150','PAY EARLY','cd']];
+$('#rems').innerHTML=REMS.map(([w,c,t,s,a,cta,rel])=>`<div class="card rem"><div class="sh"><span class="tagd" style="background:${c}">${w}</span><span class="ic" style="width:34px;height:34px">${svg(P.pay_emi,15)}</span></div><div class="bt"><div><b>${t}</b><small>${s}</small></div><div style="align-items:flex-end;gap:6px"><b>${a}</b><button type="button" class="pay" data-go="pay_emi" data-rel="${rel}">${cta}</button></div></div></div>`).join('');
+const chev='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9AA3B2" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+const DP={docs:[['Statement of Account','soa_download'],['Interest certificate','interest_certificate'],['Repayment schedule','repayment_schedule']],pay:[['Pay EMI or dues','pay_emi'],['Upcoming EMIs','repayment_schedule'],['Change bank or e-NACH','bank_change']]};
+const dp=k=>{$('#dp').innerHTML=DP[k].map(([t,i])=>`<button type="button" class="rowb" data-go="${i}"><span class="ic" style="width:36px;height:36px">${svg(P[i],16)}</span><span style="flex:1">${t}</span>${chev}</button>`).join('');document.querySelectorAll('.tabs2 button').forEach(b=>b.classList.toggle('on',b.dataset.t===k))};dp('docs');
+document.querySelector('.tabs2').onclick=e=>{const b=e.target.closest('[data-t]');if(b)dp(b.dataset.t)};
+$('#help').innerHTML=[['Chat with us',P.help_support],['Raise request','M12 5v14M5 12h14M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z'],['Contact us','M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z']].map(([t,d])=>`<button type="button" class="pill h" data-go="help_support"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#12357A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>${t}</button>`).join('');
+$('#home').onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;const i=b.dataset.go;const rel=RELS.find(r=>r.id===b.dataset.rel);if(rel)return open(i,rel,null);const p=pickRel(i,{});p.choices?sheetPick(i,p.choices):open(i,p.rel,null)};
+const PH=['Search or speak, e.g. statement chahiye','Try: block my EMI card','Try: kitni EMI baaki hai','Try: bank change karna hai'];let phi=0;
+setInterval(()=>{const q=$('#q');if(document.activeElement!==q&&!q.value){phi=(phi+1)%PH.length;q.placeholder=PH[phi]}},3200);$('#q').placeholder=PH[0];
+$('#q').oninput=e=>$('#qf').classList.toggle('typing',!!e.target.value.trim()||!D);
+
+
+/* sheets for manual taps */
+let tT;function toast(m,ms=1600){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tT);tT=setTimeout(()=>t.style.display='none',ms)}
+function sheet(html){$('#sheet').innerHTML=html;$('#sheet').style.display='block';$('#scrim').style.display='block'}
+const closeSheet=()=>{$('#sheet').style.display='none';$('#scrim').style.display='none'};
+$('#scrim').onclick=closeSheet;
+function sheetPick(intent,choices){
+ sheet(`<h3>Which account?</h3><p>${esc(INTENTS[intent].label)}</p>${choices.map(r=>`<button class="opt" data-r="${r.id}"><span class="ic icd">${svg(P[intent],16)}</span><span>${esc(r.name)} ••${r.last4}<small>${esc(r.meta)}</small></span></button>`).join('')}`);
+ $('#sheet').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;closeSheet();open(intent,RELS.find(r=>r.id===b.dataset.r),null)};
+}
+const onTarget=()=>$('#target').style.display==='flex';
+function open(intent,rel,a){
+ const I=INTENTS[intent];closeSheet();clearHL();$('#home').style.display='none';$('#bn').style.display='none';$('#target').style.display='flex';
+ $('#tt').textContent=I.label;$('#tic').innerHTML=svg(P[intent],18);$('#trel').textContent=rel?rel.name+' ••'+rel.last4:'Rohan';$('#tsub').textContent=rel?rel.meta:'Dummy profile';$('#tcta').textContent=I.cta;$('#totp').hidden=!SENS.includes(intent);
+ cur=a?{id:a.id,done:false}:null;openedAt=Date.now();
+ if(a)upd(a.id,{landed:intent});
+}
+function goHome(){if(cur&&!cur.done&&Date.now()-openedAt<10000)upd(cur.id,{bounce:true});cur=null;$('#target').style.display='none';$('#home').style.display='flex';$('#bn').style.display=C.on?'none':'grid'}
+$('#back').onclick=()=>{goHome();if(C.on&&C.st==='feedback'){C.st='ask';bot(['What else can I help you with?'],GREET_CHIPS)}};
+
+/* highlight what the assistant found on the screen */
+let hlEl=null;
+function clearHL(){if(hlEl)hlEl.classList.remove('hl');hlEl=null}
+function hl(el){
+ clearHL();if(!el||onTarget())return;
+ const card=el.closest('.rc');if(card){const r=$('#rels');r.scrollTo({left:card.offsetLeft-16,behavior:'smooth'})}
+ const home=$('#home'),top=el.getBoundingClientRect().top-home.getBoundingClientRect().top+home.scrollTop;
+ home.scrollTo({top:Math.max(0,top-60),behavior:'smooth'});
+ el.classList.add('hl');hlEl=el;
+}
+function findEl(intent,rel){
+ const home=$('#home');
+ if(rel){const e=home.querySelector(`[data-go="${intent}"][data-rel="${rel.id}"]`)||home.querySelector(`[data-el="rel-${rel.id}"]`);if(e)return e}
+ let e=home.querySelector(`.rowb[data-go="${intent}"]`);
+ if(!e&&DP.pay.some(x=>x[1]===intent)){dp('pay');e=home.querySelector(`.rowb[data-go="${intent}"]`)}
+ if(!e&&DP.docs.some(x=>x[1]===intent)){dp('docs');e=home.querySelector(`.rowb[data-go="${intent}"]`)}
+ return e||home.querySelector(`.pill[data-go="${intent}"]`)||home.querySelector(`[data-go="${intent}"]`);
+}
+
+/* conversation */
+const C={on:false,st:'idle',att:null,intent:null,rel:null,choices:[],opts:[],miss:0,prev:null};
+const GREET_CHIPS=[{l:'Download my statement'},{l:'When is my interest due?'},{l:'Block my EMI card'},{l:'Kitni EMI baaki hai?'}];
+const YN=[{l:'Yes',v:'yes'},{l:'No',v:'no'}];
+const YES=/\b(yes|yeah|yep|ya|haan|han|haa|ha|ji|sure|ok|okay|open|kholo|theek|thik|correct|right|sahi|bilkul)\b|हाँ|हां|जी|ठीक|सही/i;
+const NO=/\b(no|nope|nahi|nahin|nai|na|mat|wrong|galat|cancel|don'?t)\b|नहीं|ना|गलत/i;
+const BYE=/\b(that'?s all|bas|bye|no thanks|nothing else|kuch nahi|done|thank(s| you)?|shukriya|dhanyavaad)\b|बस|धन्यवाद/i;
+const yn=t=>NO.test(t)?'no':YES.test(t)?'yes':null;
+const relName=r=>r.name+' ••'+r.last4;
+const cvEl=$('#cv'),msgs=$('#msgs');
+function mirror(){let bt=[],me='',k=msgs.children.length-1;
+ for(;k>=0;k--){const c=msgs.children[k];if(c.classList.contains('me')){if(!bt.length){me=c.textContent;continue}break}if(c.classList.contains('bot')&&!c.classList.contains('dots'))bt.unshift(c.textContent)}
+ if(!bt.length){for(let j=k;j>=0;j--){const c=msgs.children[j];if(c.classList.contains('bot')&&!c.classList.contains('dots')){bt=[c.textContent];break}}}
+ $('#vq').textContent=bt.join(' ');$('#vy').textContent=me&&me!=='Listening…'?'You: '+me:'';}
+new MutationObserver(mirror).observe(msgs,{childList:true,subtree:true,characterData:true});
+function cvOpen(){if(C.on)return;C.on=true;$('#cvbtn').style.display='none';cvEl.classList.add('on');cvEl.classList.remove('mini');msgs.innerHTML='';$('#bn').style.display='none';C.st='ask'}
+function cvClose(){C.on=false;C.st='idle';paused=false;empty=0;if(streaming){streaming=false;D&&D.stop().catch(()=>{})}$('#cvbtn').style.display='';cvEl.classList.remove('on','mini');clearHL();if(T)try{T.stop()}catch(e){}if(listening&&D)D.stop().catch(()=>{});if(!onTarget())$('#bn').style.display='grid'}
+$('#cvx').onclick=cvClose;
+$('#cvm').onclick=()=>cvEl.classList.toggle('mini');
+function bubble(cls,text){const b=document.createElement('div');b.className='b '+cls;b.textContent=text;msgs.appendChild(b);msgs.scrollTop=msgs.scrollHeight;return b}
+let lastChips=[];function chips(list){lastChips=list||[];const q=$('#qr');q.innerHTML=(list||[]).map((c,i)=>`<button type="button" data-c="${i}">${esc(c.l)}</button>`).join('');q.onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=list[+b.dataset.c];reply(c.v||c.l,'chip',c.l)}}
+const ANSWERABLE=['ask','account','confirm','clarify','feedback','na','correct'];
+function bot(lines,list,speak=true){lines.forEach(l=>bubble('bot',l));chips(list);const p=speak?say(lines.join(' ')):Promise.resolve();p.then(()=>{if(speak)autoListen()})}
+async function say(text){if(!T||!cfg.voice||listening||streaming)return;setCvs('Speaking…');try{await T.speak(text)}catch(e){}setCvs()}
+function setCvs(t){const s=$('#cvs');s.textContent=t||(streaming?'Always listening · tap mic to stop':'Voice assistant')}
+let dotsEl=null;function typing(on){cvEl.classList.toggle('thinking',!!on);setCvs(on?'Checking this screen…':null);if(on&&!dotsEl){dotsEl=bubble('bot dots','');dotsEl.innerHTML='<i></i><i></i><i></i><span>Checking this screen</span>'}else if(!on&&dotsEl){dotsEl.remove();dotsEl=null}}
+function greet(){bot(['Hi Rohan, I am your service assistant. What would you like to do today?'],GREET_CHIPS)}
+function attTurn(){if(C.att){C.att.turns=(C.att.turns||1)+1;upd(C.att.id,{turns:C.att.turns})}}
+
+async function reply(text,mode,shown){
+ text=String(text||'').trim().slice(0,300);if(!text||C.st==='busy')return;
+ if(!C.on){cvOpen()}
+ bubble('me',shown||text);chips([]);
+ const st=C.st;
+ if(st!=='ask'&&st!=='correct'&&st!=='na')attTurn();
+ if(st==='confirm'){const a=yn(text);if(a==='yes')return doOpen();if(a==='no'){upd(C.att.id,{outcome:'declined'});C.st='ask';return bot(['Okay, I will not open it. What would you like to do instead?'],GREET_CHIPS)}return newRequest(text,mode)}
+ if(st==='account'){const r=matchAcc(text,C.choices);if(r){C.rel=r;return confirmStep()}if(++C.miss<2)return bot([`Sorry, I did not catch the account. Is it ${C.choices.map(relName).join(' or ')}?`],C.choices.map(r=>({l:relName(r),v:r.last4})));return newRequest(text,mode)}
+ if(st==='clarify'){if(/none|koi nahi|neither|kuch aur/i.test(text)){C.st='ask';return bot(['Okay. Could you tell me in other words what you need?'],[])}const o=matchOpt(text,C.opts);if(o){C.intent=o;return afterIntent(C.r.hint)}return newRequest(text,mode)}
+ if(st==='feedback'){const a=yn(text);if(a){C.att&&upd(C.att.id,{correct:a==='yes',expected:a==='yes'?(C.att.landed||verdict(C.r)):''});if(cur)cur.done=true;if(a==='yes'){C.st='ask';return bot(['Great. Is there anything else I can help you with?'],[{l:"No, that's all"},...GREET_CHIPS.slice(0,2)])}C.prev=C.att;C.st='correct';if(onTarget())goHome();return bot(['Sorry about that. What were you looking for?'],[])}return newRequest(text,mode)}
+ if(st==='na'&&/help|support|madad|मदद/i.test(text)&&text.length<30){C.intent='help_support';return afterIntent({})}
+ if(BYE.test(text)&&text.split(/\s+/).length<=4&&st!=='correct'){C.st='ask';C.st='bye';bot(['Thanks Rohan. Tap the mic whenever you need me.'],[]);return setTimeout(cvClose,2600)}
+ return newRequest(text,mode,st==='correct'?C.prev:null);
+}
+
+async function newRequest(text,mode,prev){
+ if(onTarget())goHome();
+ C.st='busy';typing(true);C.miss=0;C.rel=null;
+ const t0=performance.now();let r;
+ try{r=await resolve(text)}catch(e){r={type:'not_available',intent:null,conf:0,tier:'error',alts:[],hint:{},answer:'',fact:null}}
+ const ms=Math.round(performance.now()-t0),out=decide(r);
+ typing(false);C.r=r;
+ const a={id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:Date.now(),tester:tester||'anon',mode:prev?'correction':mode,text,lang:lang(text),tier:r.tier,type:r.type,intent:r.intent||'',conf:+r.conf.toFixed(2),alts:r.alts.join(' '),outcome:out,answer:r.answer||'',landed:'',ms,turns:1,expected:'',correct:null,bounce:false};
+ save(a);C.att=a;
+ if(prev){upd(prev.id,{expected:verdict(r),correct:verdict(r)===(prev.landed||verdict({type:prev.type,intent:prev.intent}))})}
+ if(out==='info'){hl(r.fact?$(`[data-el="rel-${r.fact}"]`):null);upd(a.id,{landed:'info'});C.st='feedback';return bot([r.answer,'I found this on your screen. Did that answer your question?'],YN)}
+ if(out==='not_available'){C.st='na';return bot([`I checked this screen. "${text.length>60?text.slice(0,57)+'…':text}" is not available here.`,'You can ask me something else, or I can take you to Help and Support.'],[{l:'Help and Support'},{l:'Ask something else',v:'__ask'}])}
+ if(out==='unclear'){C.st='ask';return bot(['Sorry, I did not understand that. Could you say it another way?'],GREET_CHIPS.slice(0,2))}
+ if(out==='clarify'){C.opts=[r.intent,...r.alts].filter(x=>IDS.includes(x)).slice(0,3);C.st='clarify';return bot([`I want to be sure I get this right. Did you mean ${C.opts.map(id=>INTENTS[id].label).join(', or ')}?`],[...C.opts.map(id=>({l:INTENTS[id].label,v:'__opt:'+id})),{l:'None of these',v:'none'}])}
+ C.intent=r.intent;afterIntent(r.hint);
+}
+function afterIntent(h){
+ const I=INTENTS[C.intent],p=pickRel(C.intent,h||{});
+ hl(findEl(C.intent,p.rel||null));
+ const found=`Yes, ${I.label} is available on this screen.`;
+ if(p.choices){C.choices=p.choices;C.st='account';if(C.att)upd(C.att.id,{outcome:'picker'});return bot([found,`Which account is this for: ${p.choices.map(relName).join(' or ')}?`],p.choices.map(r=>({l:relName(r),v:r.last4})))}
+ C.rel=p.rel;confirmStep(found);
+}
+function confirmStep(lead){
+ const I=INTENTS[C.intent];hl(findEl(C.intent,C.rel));
+ const q=`Shall I open ${I.label}${C.rel?' for '+relName(C.rel):''}?`+(SENS.includes(C.intent)?' The next screen will ask for an OTP.':'');
+ C.st='confirm';bot(lead?[lead,q]:[q],YN);
+}
+function doOpen(){
+ const I=INTENTS[C.intent];C.st='busy';bubble('bot','Opening it now.');
+ setTimeout(()=>{open(C.intent,C.rel,C.att);if(C.att)C.att.landed=C.intent;cvEl.classList.add('mini');C.st='feedback';bot([`Here is ${I.label}. Is this what you were looking for?`],YN)},650);
+}
+function matchAcc(t,choices){
+ const s=t.toLowerCase();let m=choices.find(r=>s.includes(r.last4));if(m)return m;
+ if(/\b(tv|television|durable|consumer)\b|टीवी/.test(s))m=choices.find(r=>r.id==='cd');
+ else if(/\b(flexi|personal)\b|फ्लेक्सी/.test(s))m=choices.find(r=>r.id==='fl');
+ else if(/\bcard\b|कार्ड/.test(s))m=choices.find(r=>r.id==='ec');
+ else if(/\b(first|pehla|pehle|pahla|one|1st)\b|पहला/.test(s))m=choices[0];
+ else if(/\b(second|doosra|dusra|two|2nd)\b|दूसरा/.test(s))m=choices[1];
+ return m||null;
+}
+function matchOpt(t,opts){
+ if(t.startsWith('__opt:'))return opts.find(o=>o===t.slice(6))||null;
+ const s=t.toLowerCase();
+ const ord=[/\b(first|pehla|1st|one)\b|पहला/,/\b(second|doosra|dusra|2nd|two)\b|दूसरा/,/\b(third|teesra|3rd|three)\b|तीसरा/].findIndex(re=>re.test(s));
+ if(ord>=0&&opts[ord])return opts[ord];
+ const byLabel=opts.find(o=>s.includes(INTENTS[o].label.toLowerCase().split(' ')[0]));if(byLabel)return byLabel;
+ const sc=score(t).filter(x=>opts.includes(x[0])&&x[1]>0);return sc.length?sc[0][0]:null;
+}
+// chip values with internal meaning
+const _reply=reply;
+reply=async(text,mode,shown)=>{if(text==='__ask'){bubble('me',shown||'Ask something else');chips([]);C.st='ask';return bot(['Sure. What would you like to do?'],GREET_CHIPS)}return _reply(text,mode,shown)};
+
+/* entry points */
+$('#qf').onsubmit=e=>{e.preventDefault();const v=$('#q').value.trim();$('#q').value='';$('#qf').classList.toggle('typing',!D);$('#q').blur();if(!v)return;if(!C.on){cvOpen();bot(['Hi Rohan, let me check that for you.'],[],false)}reply(v,'typed')};
+$('#cf').onsubmit=e=>{e.preventDefault();const v=$('#ci').value;$('#ci').value='';reply(v,'typed')};
+$('#cvbtn').onclick=()=>{cvOpen();if(!msgs.children.length)bot(['Hi Rohan, what would you like to do today?'],[])};
+
+/* dictation: per-turn auto listen, with an always-listening fallback */
+let listening=false,streaming=false,autoTurn=false,autoBlocked=false,paused=false,empty=0,fin='',part='',silT,live=null;
+const recOn=on=>{$('#cmic').classList.toggle('rec',on);$('#mic').classList.toggle('rec',on);$('#vmic').classList.toggle('rec',on);cvEl.classList.toggle('listening',on)};
+function arm(ms){clearTimeout(silT);silT=setTimeout(onSilence,ms)}
+function onSilence(){
+ if(!listening)return;
+ if(streaming){const t=(fin+' '+part).trim();fin='';part='';if(!t){arm(60000);return}if(live){live.remove();live=null}if(C.st!=='busy'&&C.st!=='bye')reply(t,'voice');arm(60000);return}
+ D.stop().catch(()=>{});
+}
+function autoListen(){
+ if(!cfg.hands||!D||!C.on||listening||streaming||paused||!ANSWERABLE.includes(C.st))return;
+ if(autoBlocked){chips([...(lastChips||[])]);return}
+ setTimeout(()=>{if(!listening&&C.on&&ANSWERABLE.includes(C.st))listen(true)},250);
+}
+function listen(auto){
+ if(!D){toast('Mic not available here. Type instead.');return}
+ if(listening){if(streaming){streaming=false;setCvs();bubble('bot','Stopped listening. Tap the mic to talk again.')}else paused=!auto;D.stop().catch(()=>{});return}
+ if(T)try{T.stop()}catch(e){}
+ const stream=!auto&&cfg.hands&&autoBlocked;
+ paused=false;fin='';part='';listening=true;autoTurn=!!auto;streaming=stream;if(D.setContinuous)D.setContinuous(stream);live=bubble('me live','Listening…');recOn(true);setCvs(stream?null:'Listening…');
+ D.start().catch(e=>{
+  listening=false;streaming=false;stopLive();setCvs();
+  if(e?.code==='not_granted'){D=null;micState='declined';status();$('#mic').hidden=true;$('#cmic').hidden=true;$('#qf').classList.add('typing');return toast('Mic not available here. Type instead.')}
+  if(auto){autoBlocked=true;bubble('bot','Tap the mic once and I will keep listening for the rest of our chat.');return}
+  toast('Mic not available here. Type instead.');
+ });
+ if(stream)bubble('bot','I will keep listening now, so I will reply in text. Tap the mic to stop.');
+ arm(stream?60000:7000);
+}
+function stopLive(){if(live){live.remove();live=null}recOn(false)}
+$('#mic').onclick=()=>{const fresh=!C.on;cvOpen();if(fresh&&!msgs.children.length)bot(['Hi Rohan, what would you like to do today?'],[],false);listen()};
+$('#cmic').onclick=()=>listen();
+$('#vmic').onclick=()=>listen();
+function wireD(){
+ D.onPartial(({text})=>{part=text||'';if(!live)live=bubble('me live','');live.textContent=(fin+' '+part).trim()||'Listening…';msgs.scrollTop=msgs.scrollHeight;arm(1700)});
+ D.onFinal(({text})=>{fin=(fin+' '+(text||'')).trim();part='';if(!live)live=bubble('me live','');live.textContent=fin;arm(1700)});
+ D.onState(({state})=>{
+  if(state!=='idle'||!listening)return;
+  const wasStream=streaming;listening=false;streaming=false;clearTimeout(silT);
+  const t=(fin+' '+part).trim(),wasAuto=autoTurn;stopLive();setCvs();
+  if(wasStream){if(t&&C.st!=='busy')reply(t,'voice');return}
+  if(t){empty=0;paused=false;return reply(t,'voice')}
+  if(paused||!C.on)return;
+  if(wasAuto&&++empty<2){bubble('bot',"I didn't hear anything. I'm listening again.");return autoListen()}
+  empty=0;paused=true;bubble('bot',"Tap the mic when you're ready.");
+ });
+}
+
+/* log store */
+function save(a){log.unshift(a);persist();renderLog();if(DB)DB.doc('attempts/'+a.id).set(a).catch(()=>{dbState='error';status()})}
+function upd(id,p){const a=log.find(x=>x.id===id);if(a)Object.assign(a,p);persist();renderLog();if(DB)DB.doc('attempts/'+id).update(p).catch(()=>{})}
+const pct=(n,d)=>d?Math.round(100*n/d)+'%':'–';
+const med=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]};
+function bars(rows){return rows.map(([l,n,d])=>`<div class="r"><span>${esc(l)}</span><div class="t"><i style="width:${d?Math.round(100*n/d):0}%"></i></div><em>${pct(n,d)} <span class="small">(${d})</span></em></div>`).join('')}
+function renderLog(){
+ const m=log.filter(a=>a.correct===true||a.correct===false),ok=m.filter(a=>a.correct);
+ const ai=log.filter(a=>a.tier==='ai').length,landed=log.filter(a=>a.landed&&a.landed!=='info');
+ const avgT=landed.length?(landed.reduce((x,a)=>x+(a.turns||1),0)/landed.length).toFixed(1):'–';
+ $('#kpis').innerHTML=[
+  ['Requests',log.length],['Marked by testers',m.length],['Correct (marked)',pct(ok.length,m.length),1],
+  ['Answered from screen',log.filter(a=>a.outcome==='info').length],['Not on this screen',log.filter(a=>a.outcome==='not_available').length],['Avg turns to open a screen',avgT],
+  ['Bounce-backs',log.filter(a=>a.bounce).length],['Median ms',med(log.map(a=>a.ms))],['Sent to AI tier',pct(ai,log.length)],
+  ['Wrong into bank / card',m.filter(a=>!a.correct&&SENS.includes(a.landed)).length]
+ ].map(([l,v,h])=>`<div${h?' class="hl"':''}><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+ $('#lbars').innerHTML=bars(['en','hinglish','hi'].map(k=>[LN[k],ok.filter(a=>a.lang===k).length,m.filter(a=>a.lang===k).length]));
+ const opts=v=>`<option value="">–</option>`+[...IDS,'info','none'].map(id=>`<option value="${id}"${id===v?' selected':''}>${esc(name(id))}</option>`).join('');
+ $('#ltab').innerHTML=`<thead><tr><th>Time</th><th>Tester</th><th>Request</th><th>Lang</th><th>Tier</th><th>Verified as</th><th>Outcome</th><th>Turns</th><th>Landed</th><th>ms</th><th>Expected</th></tr></thead><tbody>${log.slice(0,200).map(a=>`<tr><td>${new Date(a.ts).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</td><td>${esc(a.tester)}</td><td>${esc(a.text)}${a.answer?`<br><span class="small">Bot: ${esc(a.answer)}</span>`:''}${a.bounce?' <span class="tag r">bounced</span>':''}</td><td>${esc(a.lang)}</td><td>${esc(a.tier)}</td><td>${esc(a.type==='navigate'?a.intent:a.type||a.intent)} · ${esc(a.conf)}</td><td>${esc(a.outcome)}</td><td>${esc(a.turns||1)}</td><td>${esc(a.landed||'–')}</td><td>${esc(a.ms)}</td><td><select data-id="${esc(a.id)}" aria-label="Expected">${opts(a.expected)}</select>${a.correct===true?' <span class="tag g">right</span>':a.correct===false?' <span class="tag r">wrong</span>':''}</td></tr>`).join('')}</tbody>`;
+}
+$('#ltab').onchange=e=>{const s=e.target.closest('select[data-id]');if(!s)return;const a=log.find(x=>x.id===s.dataset.id);if(!a)return;const v=s.value;upd(a.id,v?{expected:v,correct:v===(a.landed||(a.outcome==='not_available'?'none':''))}:{expected:'',correct:null})};
+const CSVQ=v=>{const s=String(v??'');return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+const csv=(rows,cols)=>[cols.join(','),...rows.map(r=>cols.map(c=>CSVQ(r[c])).join(','))].join('\n');
+const LCOLS=['ts','tester','mode','text','lang','tier','type','intent','conf','alts','outcome','answer','turns','landed','ms','expected','correct','bounce'];
+async function exportCsv(fn,text){
+ if(DL){try{await DL.save({filename:fn,data:text});return}catch(e){try{await DL.save({filename:fn,data:new Blob([text],{type:'text/csv'})});return}catch(x){}}}
+ try{await navigator.clipboard.writeText(text);toast('CSV copied to clipboard')}catch(e){toast('Could not export here')}
+}
+const logCsv=()=>csv(log.map(a=>({...a,ts:new Date(a.ts).toLocaleString()})),LCOLS);
+$('#lx').onclick=()=>exportCsv('voice-nav-poc-log.csv',logCsv());
+$('#lc').onclick=async()=>{try{await navigator.clipboard.writeText(logCsv());toast('CSV copied')}catch(e){toast('Copy not allowed here')}};
+
+/* tabs */
+$('.tabs').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.p))};
+for(const[id,k]of[['#cr','route'],['#cs','sug']])$(id).oninput=e=>{const v=parseFloat(e.target.value);if(v>=0&&v<=1)cfg[k]=v};
+$('#cru').onchange=e=>cfg.rules=e.target.checked;
+$('#clang').onchange=e=>{cfg.lang=e.target.value};
+$('#chf').onchange=e=>{cfg.hands=e.target.checked;setCvs()};
+$('#cvo').onchange=e=>{cfg.voice=e.target.checked;if(!cfg.voice&&T)try{T.stop()}catch(x){}};
+function status(){
+ const row=(k,ok,t)=>`<div><b>${k}</b><span class="${ok?'ok':'no'}">${esc(t)}</span></div>`;
+ $('#status').innerHTML=
+  row('Voice',micState==='ready',{ready:'Mic ready (Safari speech recognition)',checking:'Checking…',declined:'Mic permission declined. Typing still works.',none:'Speech recognition not available in this browser. Use Safari on iPad. Typing still works.'}[micState])+
+  row('Bot voice',ttsState==='ready',{ready:'Bot reads its questions aloud (iPad voice).',checking:'Checking…',none:'Not available here. Questions show as text.'}[ttsState])+
+  row('AI tier',aiState==='ready',{ready:'Ready. Asks permission on first use.',checking:'Checking…',declined:'Permission declined. Rules tier only.',none:'Off in the iPad build. Keyword rules handle actions and on-screen facts.'}[aiState])+
+  row('Shared log',dbState==='ready',{ready:'Connected. Everyone sees the same log.',checking:'Connecting…',error:'Could not save. Log kept on this device only.',none:'Saved on this iPad only. Export CSV to share.'}[dbState]);
+}
+status();renderLog();
+
+/* test set */
+const TS=`download my loan statement|soa_download|en
+I need account statement|soa_download|en
+statement chahiye|soa_download|hinglish
+mera TV loan ka statement bhejo|soa_download|hinglish
+SOA download|soa_download|en
+loan ka hisaab dikhao|soa_download|hinglish
+मुझे स्टेटमेंट चाहिए|soa_download|hi
+flexi loan statement for last year|soa_download|en
+statement of account for 3069|soa_download|en
+pichle saal ka statement|soa_download|hinglish
+where can I see all my transactions on the loan|soa_download|en
+खाते का विवरण दिखाओ|soa_download|hi
+show my EMI schedule|repayment_schedule|en
+how many EMIs are left|repayment_schedule|en
+kitni EMI baaki hai|repayment_schedule|hinglish
+repayment schedule of TV loan|repayment_schedule|en
+next EMI kab hai|info|hinglish
+loan kab khatam hoga|repayment_schedule|hinglish
+when does my loan end|repayment_schedule|en
+amortization schedule|repayment_schedule|en
+मेरी कितनी किश्तें बाकी हैं|repayment_schedule|hi
+EMI dates dikhao|repayment_schedule|hinglish
+tenure remaining on 7741|repayment_schedule|en
+interest certificate for tax|interest_certificate|en
+ITR ke liye certificate chahiye|interest_certificate|hinglish
+provisional interest certificate|interest_certificate|en
+income tax certificate download|interest_certificate|en
+tax filing ke liye interest ka document|interest_certificate|hinglish
+certificate for tax saving|interest_certificate|en
+interest paid certificate for this year|interest_certificate|en
+ब्याज प्रमाणपत्र चाहिए|interest_certificate|hi
+CA ne interest certificate manga hai|interest_certificate|hinglish
+certificate of interest paid on flexi loan|interest_certificate|en
+tax wala certificate|interest_certificate|hinglish
+pay my EMI|pay_emi|en
+EMI bharna hai|pay_emi|hinglish
+pay overdue amount|pay_emi|en
+I want to make a payment|pay_emi|en
+TV loan ki EMI pay karni hai|pay_emi|hinglish
+clear my dues|pay_emi|en
+bounce charges ke saath payment|pay_emi|hinglish
+₹4210 pay karna hai|pay_emi|hinglish
+मुझे किश्त भरनी है|pay_emi|hi
+pay interest on flexi loan|pay_emi|en
+payment karo 3069 ka|pay_emi|hinglish
+EMI miss ho gayi ab kya karun|pay_emi|hinglish
+change my bank account|bank_change|en
+bank change karna hai|bank_change|hinglish
+update mandate|bank_change|en
+EMI kisi aur bank se katni chahiye|bank_change|hinglish
+new bank account for auto debit|bank_change|en
+NACH change|bank_change|en
+mera account number badalna hai|bank_change|hinglish
+बैंक अकाउंट बदलना है|bank_change|hi
+switch auto pay to HDFC|bank_change|en
+mandate cancel karke naya lagana hai|bank_change|hinglish
+my EMI should be debited from another account|bank_change|en
+block my EMI card|emi_card_block|en
+card kho gaya|emi_card_block|hinglish
+I lost my card|emi_card_block|en
+unblock EMI card|emi_card_block|en
+card block karo jaldi|emi_card_block|hinglish
+someone stole my wallet with the card|emi_card_block|en
+freeze my card|emi_card_block|en
+कार्ड ब्लॉक करना है|emi_card_block|hi
+EMI card chori ho gaya|emi_card_block|hinglish
+card wapas chalu karna hai|emi_card_block|hinglish
+temporarily disable card 5530|emi_card_block|en
+मेरा कार्ड गुम हो गया|emi_card_block|hi
+my profile|profile|en
+change my email id|profile|en
+address update karna hai|profile|hinglish
+meri details dikhao|profile|hinglish
+update mobile number|profile|en
+where is my personal information|profile|en
+naam galat hai profile mein|profile|hinglish
+प्रोफाइल दिखाओ|profile|hi
+change communication address|profile|en
+email badalna hai|profile|hinglish
+my account settings|profile|en
+help|help_support|en
+talk to customer care|help_support|en
+mujhe kisi se baat karni hai|help_support|hinglish
+raise a complaint|help_support|en
+call me back|help_support|en
+support chahiye|help_support|hinglish
+मदद चाहिए|help_support|hi
+I have a problem|help_support|en
+connect me to an agent|help_support|en
+shikayat darj karni hai|help_support|hinglish
+what is the weather today|none|en
+apply for a new home loan|none|en
+FD rates kya hai|none|hinglish
+tell me a joke|none|en
+cricket score|none|en
+why is my CIBIL low|none|en
+gold loan chahiye|none|hinglish
+नया लोन चाहिए|none|hi
+book a flight|none|en
+hello|none|en
+recharge my phone|none|en
+insurance claim kaise kare|none|hinglish
+foreclose my loan|none|en
+NOC kaise milega|none|hinglish
+when is my interest due|info|en
+flexi loan pe kitna due hai|info|hinglish
+my TV loan EMI amount|info|en
+card ki limit kitni hai|info|hinglish
+is this month's EMI paid|info|en
+अगली EMI कब है|info|hi`;
+$('#ts').value=TS;
+let stop=false,lastRes=[];
+$('#tstop').onclick=()=>{stop=true};
+$('#tr').onclick=async()=>{
+ const rows=$('#ts').value.split('\n').map(l=>l.split('|').map(s=>s.trim())).filter(r=>r[0]&&r[1]).map(([text,exp,lg])=>({text,exp:exp==='none'||exp==='info'||IDS.includes(exp)?exp:'none',lg:LN[lg]?lg:lang(text)}));
+ if(!rows.length)return;
+ stop=false;$('#tr').disabled=true;$('#tstop').disabled=false;$('#tres').innerHTML='';
+ const res=new Array(rows.length);let done=0,i=0;
+ const tick=()=>{$('#tp').style.width=Math.round(100*done/rows.length)+'%';$('#tpn').textContent=`${done} of ${rows.length}`};tick();
+ async function worker(){while(!stop&&i<rows.length){const k=i++,row=rows[k];const t0=performance.now();let r;try{r=await resolve(row.text)}catch(e){r={intent:'none',conf:0,tier:'error',alts:[],hint:{}}}const ms=Math.round(performance.now()-t0),out=decide(r);
+  const ok=row.exp==='none'?(out==='not_available'||out==='unclear'):row.exp==='info'?out==='info':out==='route'&&r.intent===row.exp;
+  const top3=row.exp==='none'||row.exp==='info'?ok:[r.intent,...r.alts].includes(row.exp)&&(out==='route'||out==='clarify');
+  res[k]={...row,got:verdict(r),answer:r.answer||'',conf:+r.conf.toFixed(2),tier:r.tier,out,ms,ok,top3,sensBad:out==='route'&&SENS.includes(r.intent)&&r.intent!==row.exp};
+  if($('#tlog').checked)save({id:'t'+Date.now().toString(36)+k,ts:Date.now(),tester:(tester||'anon')+' (test set)',mode:'testset',text:row.text,lang:row.lg,tier:r.tier,type:r.type,intent:r.intent||'',conf:+r.conf.toFixed(2),alts:r.alts.join(' '),outcome:out,answer:r.answer||'',turns:1,landed:out==='route'?r.intent:out==='info'?'info':'',ms,expected:row.exp,correct:ok,bounce:false});
+  done++;tick()}}
+ await Promise.all([worker(),worker(),worker()]);
+ $('#tr').disabled=false;$('#tstop').disabled=true;
+ lastRes=res.filter(Boolean);renderTest(lastRes);
+};
+function renderTest(R){
+ const inS=R.filter(r=>r.exp!=='none'&&r.exp!=='info'),out=R.filter(r=>r.exp==='none'),inf=R.filter(r=>r.exp==='info');
+ const k=[['Routed straight to the right screen',pct(inS.filter(r=>r.ok).length,inS.length),1],['Right screen in top 3',pct(inS.filter(r=>r.top3).length,inS.length)],['Answered from screen',pct(inf.filter(r=>r.ok).length,inf.length)],['Not-on-screen caught',pct(out.filter(r=>r.ok).length,out.length)],['Wrong into bank / card',R.filter(r=>r.sensBad).length],['Median ms',med(R.map(r=>r.ms))],['Handled by rules tier',pct(R.filter(r=>r.tier==='rules').length,R.length)]];
+ const miss=R.filter(r=>!r.ok);
+ $('#tres').innerHTML=`<div class="kpis">${k.map(([l,v,h])=>`<div${h?' class="hl"':''}><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>
+ <div><h3 style="font-size:16px;margin-bottom:8px">By language</h3><div class="bars">${bars(['en','hinglish','hi'].map(g=>[LN[g],R.filter(r=>r.lg===g&&r.ok).length,R.filter(r=>r.lg===g).length]))}</div></div>
+ <div><h3 style="font-size:16px;margin-bottom:8px">By intent</h3><div class="bars">${bars([...IDS,'info','none'].map(id=>[name(id),R.filter(r=>r.exp===id&&r.ok).length,R.filter(r=>r.exp===id).length]))}</div></div>
+ <div class="f"><button class="btn" id="tx">Export results CSV</button></div>
+ <div><h3 style="font-size:16px;margin-bottom:8px">Misses (${miss.length})</h3><div class="scroll"><table class="stack"><thead><tr><th>Phrase</th><th>Expected</th><th>Got</th><th>Outcome</th><th>Tier</th><th>Conf</th></tr></thead><tbody>${miss.map(r=>`<tr><td>${esc(r.text)}${r.answer?`<br><span class="small">Bot: ${esc(r.answer)}</span>`:''}</td><td>${esc(r.exp)}</td><td>${esc(r.got)}${r.sensBad?' <span class="tag r">sensitive</span>':''}</td><td>${esc(r.out)}</td><td>${esc(r.tier)}</td><td>${esc(r.conf)}</td></tr>`).join('')}</tbody></table></div></div>`;
+ $('#tx').onclick=()=>exportCsv('voice-nav-poc-testset.csv',csv(R,['text','exp','lg','got','answer','conf','tier','out','ok','top3','sensBad','ms']));
+}
+
+/* native iPad / Safari adapters (no Claude platform here) */
+let lastTap=0;document.addEventListener('pointerdown',()=>{lastTap=Date.now();if(!window.__ttsUnlocked&&window.speechSynthesis){try{speechSynthesis.speak(new SpeechSynthesisUtterance(' '));window.__ttsUnlocked=true}catch(e){}}},true);
+try{log=JSON.parse(localStorage.getItem('vn-log')||'[]')}catch(e){log=[]}
+const persist=()=>{try{localStorage.setItem('vn-log',JSON.stringify(log.slice(0,1000)))}catch(e){}};
+(function(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(SR){
+  let rec=null,cb={p:()=>{},f:()=>{},s:()=>{}},cont=false;
+  D={
+   setContinuous(v){cont=!!v},
+   onPartial(f){cb.p=f},onFinal(f){cb.f=f},onState(f){cb.s=f},
+   start(){return new Promise((res,rej)=>{
+    let started=false;
+    try{rec=new SR()}catch(e){return rej({code:'error'})}
+    rec.lang=cfg.lang||'en-IN';rec.interimResults=true;rec.continuous=cont;rec.maxAlternatives=1;
+    rec.onstart=()=>{started=true;cb.s({state:'listening'});res()};
+    rec.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)cb.f({text:r[0].transcript});else interim+=r[0].transcript}cb.p({text:interim})};
+    rec.onerror=e=>{if(!started){const code=e.error==='not-allowed'||e.error==='service-not-allowed'?(Date.now()-lastTap<1500?'not_granted':'needs_gesture'):e.error;rej({code})}};
+    rec.onend=()=>{if(started)cb.s({state:'idle',reason:'stopped'});else rej({code:'needs_gesture'})};
+    try{rec.start()}catch(e){rej({code:Date.now()-lastTap<1500?'error':'needs_gesture'})}
+   })},
+   stop(){try{rec&&rec.stop()}catch(e){}return Promise.resolve()}
+  };
+  micState='ready';wireD();$('#mic').hidden=false;$('#cmic').hidden=false;
+ } else micState='none';
+ $('#qf').classList.toggle('typing',!D);
+ if(window.speechSynthesis){
+  let stCb=()=>{};
+  const pickVoice=()=>{const v=speechSynthesis.getVoices();return v.find(x=>/en[-_]IN/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null};
+  T={
+   onState(f){stCb=f},
+   stop(){try{speechSynthesis.cancel()}catch(e){}stCb({state:'idle',reason:'viewer_stopped'})},
+   speak(text){return new Promise(res=>{
+    try{speechSynthesis.cancel()}catch(e){}
+    const u=new SpeechSynthesisUtterance(text),v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-IN';u.rate=1;
+    let done=false;const fin=()=>{if(done)return;done=true;clearTimeout(to);stCb({state:'idle',reason:'completed'});res()};
+    const to=setTimeout(fin,Math.max(2500,text.length*85));
+    u.onend=fin;u.onerror=fin;stCb({state:'speaking'});
+    try{speechSynthesis.speak(u)}catch(e){fin()}
+   })}
+  };
+  T.onState(({state})=>$('#cv').classList.toggle('speaking',state==='speaking'));
+  ttsState='ready';
+ } else ttsState='none';
+ DL={save({filename,data}){const url=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:'text/csv'}));const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);return Promise.resolve()}};
+ aiState='none';dbState='none';status();renderLog();
+})();
+}
+</script>
+</body>
+</html>
