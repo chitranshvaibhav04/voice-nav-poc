@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Voice-to-Navigate POC (iPad)</title>
+<title>Voice-to-Navigate POC (Gemini Live)</title>
 <meta name="claude:search" content="A working proof of concept for voice and typed navigation on a lending app's My Account screen. A phone mock-up styled like the app's Services page has a conversational assistant that takes spoken or typed requests in English, Hindi or Hinglish and routes them to one of eight service screens. A side panel holds tester setup, a shared attempt log with accuracy figures and CSV export, and a test-set runner that scores routing accuracy by intent and language.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
@@ -106,16 +106,16 @@ pre,.scroll{overflow-x:auto}
 <div class="wrap">
 <section class="stage">
   <h1>Voice-to-Navigate POC</h1>
-  <p class="sub">Tap the mic or Ask and just talk. The assistant speaks one question at a time and listens for your answer, checks whether what you want is on this screen, then answers, opens it, or tells you it is not here. Customer and accounts are dummy data.</p>
+  <p class="sub">Gemini Live build. Tap the mic once and talk: the assistant speaks, listens, lets you interrupt, checks what you ask against this screen, and confirms before opening anything. Dummy data.</p>
   <div class="phone"><div class="screen" id="screen">
     <div class="home" id="home">
       <div class="hd">
         <div class="hrow">
           <button class="ib" type="button" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
-          <form class="search typing" id="qf">
+          <form class="search" id="qf">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E2600F" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
             <input id="q" placeholder="Search or speak" autocomplete="off" aria-label="Search or speak">
-            <button type="button" class="mic" id="mic" aria-label="Speak" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+            <button type="button" class="mic" id="mic" aria-label="Talk to the assistant"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
             <button class="send" aria-label="Go"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
           </form>
         </div>
@@ -231,6 +231,7 @@ pre,.scroll{overflow-x:auto}
 .vtx span:empty{display:none}
 .vbtn{width:42px;height:42px;border-radius:50%;border:0;display:grid;place-items:center;flex:none;padding:0;background:rgba(255,255,255,.12);color:#fff}
 .vmic{background:linear-gradient(180deg,#FF8A3D,#F36F21)}
+.vbtn.nudge{background:#fff;color:#F36F21;animation:p 1.1s ease-in-out infinite}
 .vmic.rec{background:#fff;color:#F36F21}
 .cin{display:flex;align-items:center;gap:8px;padding:8px 12px 14px;border-top:1px solid #E8EDF4}
 .cin input{flex:1;height:44px;border-radius:14px;border:1px solid #DCE5F2;background:#F3F5F8;padding:0 12px;font:500 15px 'Plus Jakarta Sans',sans-serif;color:#1F1A1C;outline:0}
@@ -272,7 +273,7 @@ pre,.scroll{overflow-x:auto}
 .lab p{margin:0;color:var(--mute);max-width:70ch}
 .f{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
 .f label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
-.f input[type=text],.f input[type=number],select.s{height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px}
+.f input[type=text],.f input[type=password],.f input[type=number],select.s{height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px}
 .f input[type=number]{width:96px}
 .chk{flex-direction:row!important;align-items:center;gap:8px!important;min-height:44px;font-size:15px!important;color:var(--ink)!important}
 .chk input{width:20px;height:20px}
@@ -303,47 +304,23 @@ textarea{width:100%;min-height:180px;border:1px solid var(--line);border-radius:
 .small{font-size:13px;color:var(--mute)}
 </style>
 <section class="lab">
-  <div class="tabs" role="tablist">
-    <button role="tab" aria-selected="true" data-p="setup">Setup</button>
-    <button role="tab" aria-selected="false" data-p="log">Log</button>
-    <button role="tab" aria-selected="false" data-p="test">Test set</button>
-  </div>
-
+  <div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-p="setup">Setup</button><button role="tab" aria-selected="false" data-p="log">Log</button></div>
   <div class="pane on" id="p-setup">
-    <h2>Talk to the assistant, answer its questions</h2>
-    <p>Enter your name, then talk to the assistant on the phone. It asks one question per step: what you need, which account, whether to open it, and whether it was right. Answer by voice, typing or the reply chips. Every request and your answers are saved on this iPad; export the CSV to share results.</p>
-    <div class="f">
-      <label>Tester name<input type="text" id="tester" placeholder="e.g. Priya" maxlength="40"></label>
-    </div>
+    <h2>Talk to it like a person</h2>
+    <p>Tap the mic once. The assistant greets you, listens and answers by voice, and you can interrupt it at any time. It asks one step at a time, checks each request against this screen, highlights what it found, confirms before opening anything, and asks whether it was right.</p>
+    <div class="f"><label>Tester name<input type="text" id="tester" placeholder="e.g. Priya" maxlength="40"></label></div>
     <div class="st" id="status"></div>
-    <h3 style="font-size:18px;margin-top:6px">Routing settings</h3>
-    <div class="f">
-      <label>Route when confidence ≥<input type="number" id="cr" min="0" max="1" step="0.05" value="0.80"></label>
-      <label>Suggest when ≥<input type="number" id="cs" min="0" max="1" step="0.05" value="0.50"></label>
-      <label class="chk"><input type="checkbox" id="cru" checked>Rules tier</label>
-      
-      <label class="chk"><input type="checkbox" id="cvo" checked>Bot speaks</label>
-      <label class="chk"><input type="checkbox" id="chf" checked>Hands-free</label>
-      <label>Listen in<select class="s" id="clang"><option value="en-IN">English (India), handles Hinglish</option><option value="hi-IN">Hindi</option></select></label>
-    </div>
-    <p class="small">Hands-free: after the bot finishes a question, the mic opens by itself; pause for about 2 seconds to send your answer. If Safari blocks that, one tap keeps the mic on for the whole chat. This iPad build runs without the AI step: keyword rules decide the action, answer the 3 on-screen facts (Flexi Loan interest due, TV Loan EMI, EMI Card limit) and flag anything not on this screen. Uses Safari's speech recognition, so keep Dictation on in iPad Settings. Use dummy data only.</p>
+    <h3 style="font-size:18px;margin-top:6px">Gemini Live connection</h3>
+    <div class="f"><label style="flex:1;min-width:240px">Gemini API key<input type="password" id="lk" placeholder="From aistudio.google.com" autocomplete="off"></label><button class="btn alt" id="lclr" type="button">Remove key</button></div>
+    <div class="f"><label style="flex:1;min-width:240px">Or token URL (for production)<input type="text" id="lt" placeholder="https://your-server.example/token" autocomplete="off"></label></div>
+    <div class="f"><label>Model<input type="text" id="lm" style="width:220px"></label><label>Voice (optional)<input type="text" id="lv" placeholder="e.g. Kore" style="width:140px"></label><label>Language code (optional)<input type="text" id="ll" placeholder="e.g. hi-IN" style="width:140px"></label></div>
+    <p class="small">The key is saved only in this browser and is sent only to Google. Use a restricted key for internal testing. For anything beyond a demo, use a token URL from your own server so the key never reaches the device. Dummy data only.</p>
   </div>
-
   <div class="pane" id="p-log">
-    <h2 id="lhd">Log on this iPad</h2>
+    <h2>Session log on this device</h2>
     <div class="kpis" id="kpis"></div>
-    <div><h3 style="font-size:16px;margin-bottom:8px">Accuracy by language (marked attempts)</h3><div class="bars" id="lbars"></div></div>
-    <div class="f"><button class="btn" id="lx">Export CSV</button><button class="btn alt" id="lc">Copy CSV</button><span class="small" id="lnote"></span></div>
+    <div class="f"><button class="btn" id="lx" type="button">Export CSV</button><button class="btn alt" id="lcl" type="button">Clear log</button></div>
     <div class="scroll"><table class="stack" id="ltab"></table></div>
-  </div>
-
-  <div class="pane" id="p-test">
-    <h2>Run the golden test set</h2>
-    <p>One phrase per line: phrase | expected | language. Expected is an action id, info (answer is on screen) or none (not on this screen). 110 starter phrases are loaded; edit or paste your own. Runs as typed text, so it measures routing, not speech recognition.</p>
-    <textarea id="ts" spellcheck="false" aria-label="Test set"></textarea>
-    <div class="f"><button class="btn" id="tr">Run test set</button><button class="btn alt" id="tstop" disabled>Stop</button><label class="chk"><input type="checkbox" id="tlog">Also save to the log</label></div>
-    <div class="prog"><i id="tp"></i></div><span class="small" id="tpn"></span>
-    <div id="tres" style="display:flex;flex-direction:column;gap:16px"></div>
   </div>
 </section>
 </div>
@@ -382,82 +359,8 @@ const RULES={
  emi_card_block:[[/\b(un)?block\b/,2],[/\blost\b|\bstole|\bkho\b|\bchori\b|\bgum\b/,2],[/\bfreeze\b|\bdisable\b/,2],[/ब्लॉक|खो|गुम|चोरी/,2],[/\bchalu\b/,1]],
  profile:[[/\bprofile\b/,2],[/\bemail\b|\baddress\b|\bmobile number\b/,2],[/\b(my|meri|mere) details\b|\bpersonal information\b/,2],[/प्रोफाइल/,2],[/\bnaam\b|\bname\b/,1],[/\bsettings\b/,1]],
  help_support:[[/\bhelp\b|\bsupport\b/,2],[/\bcustomer care\b|\bagent\b|\bcall me\b|\bbaat\b/,2],[/\bcomplaint\b|\bshikayat\b/,2],[/मदद|सहायता/,2],[/\bproblem\b/,1]]};
-const HW=/\b(hai|hain|karna|karni|karo|chahiye|mera|meri|mere|mujhe|ka|ki|ke|kitni|kitne|kab|kya|dikhao|bhejo|baaki|baki|gaya|gayi|wala|wapas|naya|badalna|bharna|kisi|aur|se|ho|kaise|jaldi|nahi|karun|darj|manga|katni|mein|saal|ke liye)\b/i;
-const lang=t=>/[ऀ-ॿ]/.test(t)?'hi':HW.test(t)?'hinglish':'en';
-const LN={en:'English',hi:'Hindi (Devanagari)',hinglish:'Hinglish'};
-
-const cfg={route:.8,sug:.5,rules:true,ai:false,voice:true,hands:true,lang:'en-IN'};
-let D=null,S=null,DB=null,DL=null,T=null,aiState='checking',dbState='checking',micState='checking',ttsState='checking';
-let log=[],busy=false,cur=null,openedAt=0;
-let tester='';try{tester=localStorage.getItem('vn-tester')||''}catch(e){}
-$('#tester').value=tester;
-$('#tester').oninput=e=>{tester=e.target.value.trim();try{localStorage.setItem('vn-tester',tester)}catch(x){}};
-
-function score(t){const s=t.toLowerCase();return IDS.map(id=>[id,RULES[id].reduce((a,[re,w])=>a+(re.test(s)?w:0),0)]).sort((a,b)=>b[1]-a[1])}
-function hintOf(t){const s=t.toLowerCase(),m=s.match(/\b(\d{4})\b/);let p=null;if(/\b(tv|television|consumer|durable)\b|टीवी/.test(s))p='consumer_durable_loan';else if(/\b(flexi|personal)\b|फ्लेक्सी/.test(s))p='flexi_loan';else if(/\bcard\b|कार्ड/.test(s))p='emi_card';return{last4:m?m[1]:null,product:p}}
-const PROMPT=t=>`You are the service assistant on the "Services" (My Account) screen of an Indian lending app. The customer may speak or type in English, Hindi (Devanagari) or Hinglish (Hindi in Roman letters mixed with English), and speech-to-text may have errors.
-
-ACTIONS available on this screen (navigate):
-${IDS.map(id=>`- ${id}: ${INTENTS[id].desc}`).join('\n')}
-
-FACTS shown on this screen (answer questions only from these):
-${RELS.map(r=>`- ${r.id}: ${r.fact}`).join('\n')}
-- Customer name: Rohan
-
-Decide what the customer wants:
-- "navigate": they want to do one of the ACTIONS.
-- "info": they ask a question whose answer is in the FACTS. Put a one-sentence answer in "answer", using only the facts, in the same language style the customer used.
-- "not_available": anything else, including actions or details that are not listed (for example foreclosure, NOC, part-payment, new loans, FD, insurance, rates, fees, or any fact not shown). Never guess or invent.
-
-Customer said: """${t}"""
-
-Reply with JSON only, no prose:
-{"type": "navigate" | "info" | "not_available", "intent": "<action id or null>", "answer": "<answer for info, else null>", "fact": "fl" | "cd" | "ec" | null, "confidence": <0 to 1>, "alternatives": [<up to 2 other action ids>], "relation_hint": {"product": "flexi_loan" | "consumer_durable_loan" | "emi_card" | null, "last4": "<4 digits if said, else null>"}}`;
-
-let aiErr='';
-const NOT_HERE=/\b(foreclos\w*|noc|ndc|part[- ]?pay\w*|prepay\w*|new loan|home loan|gold loan|personal loan apply|apply|fd|fixed deposit|insurance|policy|cibil|credit score|rates?|recharge|flight|weather|joke|cricket)\b|नया लोन/;
-function infoOf(t){
- const s=t.toLowerCase(),q=/\b(when|kab|kitna|kitni|how much|what|kya|amount|due date|paid|clear(ed)?|ho gay[ai]|hua|status|active)\b|कब|कितन|क्या/;
- if(/\b(interest|byaj|due|dues|bakaya)\b|ब्याज/.test(s)&&q.test(s)&&!/\b(pay|bhar\w*|certificate|cert)\b/.test(s))return{f:'fl',a:'Interest of ₹4,210 is due on 5 Jan on your Flexi Loan ending 3069.'};
- if(/\bemis?\b|ईएमआई|किश्त|किस्त/.test(s)&&(q.test(s)||/\b(next|agli)\b|अगली/.test(s))&&!/\b(left|baaki|baki|remaining|schedule|pay|bhar\w*|miss|dates?|bank|debit\w*|katni)\b|बाकी|भर/.test(s))return{f:'cd',a:'Your TV Loan EMI is ₹2,150. This month\'s instalment is cleared, and the next one is due on 10 Jan.'};
- if(/\blimit\b|लिमिट/.test(s)&&!/\b(increase|badha\w*)\b/.test(s))return{f:'ec',a:'Your EMI Card ending 5530 is active, with an available limit of ₹1,20,000.'};
- return null;
-}
-async function resolve(t){
- const sc=score(t),top=sc[0],sec=sc[1],h=hintOf(t);
- const base={answer:'',fact:null};
- const inf=infoOf(t);if(inf)return{type:'info',intent:null,conf:.9,tier:'rules',alts:[],hint:h,answer:inf.a,fact:inf.f};
- if(NOT_HERE.test(t.toLowerCase()))return{...base,type:'not_available',intent:null,conf:.9,tier:'rules',alts:[],hint:h};
- if(cfg.rules&&top[1]>=2&&sec[1]===0)return{...base,type:'navigate',intent:top[0],conf:.92,tier:'rules',alts:[],hint:h};
- if(cfg.ai&&S){
-  for(let i=0;i<3;i++){
-   try{
-    const v=await S.json(PROMPT(t),{modelTier:'quick'});
-    let type=['navigate','info','not_available'].includes(v?.type)?v.type:'not_available';
-    const intent=IDS.includes(v?.intent)?v.intent:null;
-    const answer=typeof v?.answer==='string'?v.answer.slice(0,300):'';
-    if(type==='navigate'&&!intent)type='not_available';
-    if(type==='info'&&!answer)type='not_available';
-    const conf=Math.max(0,Math.min(1,Number(v?.confidence)||0));
-    const alts=(Array.isArray(v?.alternatives)?v.alternatives:[]).filter(a=>IDS.includes(a)&&a!==intent).slice(0,2);
-    const rh=v?.relation_hint||{};
-    return{type,intent:type==='navigate'?intent:null,answer:type==='info'?answer:'',fact:['fl','cd','ec'].includes(v?.fact)?v.fact:null,conf,tier:'ai',alts,hint:{product:['flexi_loan','consumer_durable_loan','emi_card'].includes(rh.product)?rh.product:h.product,last4:/^\d{4}$/.test(String(rh.last4??''))?String(rh.last4):h.last4}};
-   }catch(e){
-    if(e?.code==='rate_limited'&&i<2){await sleep(3000*(i+1));continue}
-    if(e?.code==='not_granted'){S=null;aiState='declined';status()}
-    aiErr=e?.code||'error';break;
-   }
-  }
- }
- const alts=sc.filter(x=>x[1]>0).slice(1,3).map(x=>x[0]);
- if(top[1]>=2)return{...base,type:'navigate',intent:top[0],conf:sec[1]===0?.85:.6,tier:'rules',alts,hint:h};
- if(top[1]>=1)return{...base,type:'navigate',intent:top[0],conf:.55,tier:'rules',alts,hint:h};
- return{...base,type:'not_available',intent:null,conf:.1,tier:'rules',alts:[],hint:h};
-}
-const decide=r=>r.type==='info'?'info':r.type==='not_available'?'not_available':r.conf>=cfg.route?'route':r.conf>=cfg.sug?'clarify':'unclear';
-const verdict=r=>r.type==='info'?'info':r.type==='not_available'?'none':r.intent;
 function pickRel(intent,h){const need=INTENTS[intent]?.needs;if(!need)return{rel:null};const el=RELS.filter(r=>r.kind===need);if(el.length===1)return{rel:el[0]};let m=el.filter(r=>h.last4&&r.last4===h.last4);if(!m.length)m=el.filter(r=>h.product&&r.product===h.product);return m.length===1?{rel:m[0]}:{choices:el}}
-
+let cur=null,openedAt=0;
 /* home render */
 const CHIPS=[['Payments','pay_emi','M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v3h-4a2 2 0 0 0 0 4h4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5'],['Documents','soa_download','M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8'],['Schedule','repayment_schedule',P.repayment_schedule],['Account','profile',P.profile],['Help','help_support',P.help_support]];
 $('#chips').innerHTML=CHIPS.map(([t,i,d])=>`<button type="button" data-go="${i}"><span class="ic ich" style="width:40px;height:40px">${svg(d)}</span>${t}</button>`).join('');
@@ -515,394 +418,191 @@ function findEl(intent,rel){
  return e||home.querySelector(`.pill[data-go="${intent}"]`)||home.querySelector(`[data-go="${intent}"]`);
 }
 
-/* conversation */
-const C={on:false,st:'idle',att:null,intent:null,rel:null,choices:[],opts:[],miss:0,prev:null};
-const GREET_CHIPS=[{l:'Download my statement'},{l:'When is my interest due?'},{l:'Block my EMI card'},{l:'Kitni EMI baaki hai?'}];
-const YN=[{l:'Yes',v:'yes'},{l:'No',v:'no'}];
-const YES=/\b(yes|yeah|yep|ya|haan|han|haa|ha|ji|sure|ok|okay|open|kholo|theek|thik|correct|right|sahi|bilkul)\b|हाँ|हां|जी|ठीक|सही/i;
-const NO=/\b(no|nope|nahi|nahin|nai|na|mat|wrong|galat|cancel|don'?t)\b|नहीं|ना|गलत/i;
-const BYE=/\b(that'?s all|bas|bye|no thanks|nothing else|kuch nahi|done|thank(s| you)?|shukriya|dhanyavaad)\b|बस|धन्यवाद/i;
-const yn=t=>NO.test(t)?'no':YES.test(t)?'yes':null;
-const relName=r=>r.name+' ••'+r.last4;
-const cvEl=$('#cv'),msgs=$('#msgs');
-function mirror(){let bt=[],me='',k=msgs.children.length-1;
- for(;k>=0;k--){const c=msgs.children[k];if(c.classList.contains('me')){if(!bt.length){me=c.textContent;continue}break}if(c.classList.contains('bot')&&!c.classList.contains('dots'))bt.unshift(c.textContent)}
- if(!bt.length){for(let j=k;j>=0;j--){const c=msgs.children[j];if(c.classList.contains('bot')&&!c.classList.contains('dots')){bt=[c.textContent];break}}}
- $('#vq').textContent=bt.join(' ');$('#vy').textContent=me&&me!=='Listening…'?'You: '+me:'';}
-new MutationObserver(mirror).observe(msgs,{childList:true,subtree:true,characterData:true});
-function cvOpen(){if(C.on)return;C.on=true;$('#cvbtn').style.display='none';cvEl.classList.add('on');cvEl.classList.remove('mini');msgs.innerHTML='';$('#bn').style.display='none';C.st='ask'}
-function cvClose(){C.on=false;C.st='idle';paused=false;empty=0;if(streaming){streaming=false;D&&D.stop().catch(()=>{})}$('#cvbtn').style.display='';cvEl.classList.remove('on','mini');clearHL();if(T)try{T.stop()}catch(e){}if(listening&&D)D.stop().catch(()=>{});if(!onTarget())$('#bn').style.display='grid'}
-$('#cvx').onclick=cvClose;
-$('#cvm').onclick=()=>cvEl.classList.toggle('mini');
-function bubble(cls,text){const b=document.createElement('div');b.className='b '+cls;b.textContent=text;msgs.appendChild(b);msgs.scrollTop=msgs.scrollHeight;return b}
-let lastChips=[];function chips(list){lastChips=list||[];const q=$('#qr');q.innerHTML=(list||[]).map((c,i)=>`<button type="button" data-c="${i}">${esc(c.l)}</button>`).join('');q.onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=list[+b.dataset.c];reply(c.v||c.l,'chip',c.l)}}
-const ANSWERABLE=['ask','account','confirm','clarify','feedback','na','correct'];
-function bot(lines,list,speak=true){lines.forEach(l=>bubble('bot',l));chips(list);const p=speak?say(lines.join(' ')):Promise.resolve();p.then(()=>{if(speak)autoListen()})}
-async function say(text){if(!T||!cfg.voice||listening||streaming)return;setCvs('Speaking…');try{await T.speak(text)}catch(e){}setCvs()}
-function setCvs(t){const s=$('#cvs');s.textContent=t||(streaming?'Always listening · tap mic to stop':'Voice assistant')}
-let dotsEl=null;function typing(on){cvEl.classList.toggle('thinking',!!on);setCvs(on?'Checking this screen…':null);if(on&&!dotsEl){dotsEl=bubble('bot dots','');dotsEl.innerHTML='<i></i><i></i><i></i><span>Checking this screen</span>'}else if(!on&&dotsEl){dotsEl.remove();dotsEl=null}}
-function greet(){bot(['Hi Rohan, I am your service assistant. What would you like to do today?'],GREET_CHIPS)}
-function attTurn(){if(C.att){C.att.turns=(C.att.turns||1)+1;upd(C.att.id,{turns:C.att.turns})}}
+/* ===== Gemini Live voice session ===== */
+const C={on:false,st:'idle'};
+const store={get(k,d){try{return localStorage.getItem('vnl-'+k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem('vnl-'+k,v)}catch(e){}}};
+const L={key:store.get('key',''),tokenUrl:store.get('tokenUrl',''),model:store.get('model','gemini-4-live'),voice:store.get('voice',''),lang:store.get('lang','')};
+let tester=store.get('tester','');
+const cvEl=$('#cv');
+const setState=s=>{cvEl.classList.toggle('listening',s==='listening');cvEl.classList.toggle('speaking',s==='speaking');cvEl.classList.toggle('thinking',s==='thinking');$('#cvs').textContent={listening:'Listening…',speaking:'Speaking…',thinking:'Thinking…',connecting:'Connecting…',muted:'Mic paused · tap to talk',idle:'Voice assistant'}[s]||s};
+const capBot=t=>{$('#vq').textContent=t};
+const capMe=t=>{$('#vy').textContent=t?'You: '+t:''};
 
-async function reply(text,mode,shown){
- text=String(text||'').trim().slice(0,300);if(!text||C.st==='busy')return;
- if(!C.on){cvOpen()}
- bubble('me',shown||text);chips([]);
- const st=C.st;
- if(st!=='ask'&&st!=='correct'&&st!=='na')attTurn();
- if(st==='confirm'){const a=yn(text);if(a==='yes')return doOpen();if(a==='no'){upd(C.att.id,{outcome:'declined'});C.st='ask';return bot(['Okay, I will not open it. What would you like to do instead?'],GREET_CHIPS)}return newRequest(text,mode)}
- if(st==='account'){const r=matchAcc(text,C.choices);if(r){C.rel=r;return confirmStep()}if(++C.miss<2)return bot([`Sorry, I did not catch the account. Is it ${C.choices.map(relName).join(' or ')}?`],C.choices.map(r=>({l:relName(r),v:r.last4})));return newRequest(text,mode)}
- if(st==='clarify'){if(/none|koi nahi|neither|kuch aur/i.test(text)){C.st='ask';return bot(['Okay. Could you tell me in other words what you need?'],[])}const o=matchOpt(text,C.opts);if(o){C.intent=o;return afterIntent(C.r.hint)}return newRequest(text,mode)}
- if(st==='feedback'){const a=yn(text);if(a){C.att&&upd(C.att.id,{correct:a==='yes',expected:a==='yes'?(C.att.landed||verdict(C.r)):''});if(cur)cur.done=true;if(a==='yes'){C.st='ask';return bot(['Great. Is there anything else I can help you with?'],[{l:"No, that's all"},...GREET_CHIPS.slice(0,2)])}C.prev=C.att;C.st='correct';if(onTarget())goHome();return bot(['Sorry about that. What were you looking for?'],[])}return newRequest(text,mode)}
- if(st==='na'&&/help|support|madad|मदद/i.test(text)&&text.length<30){C.intent='help_support';return afterIntent({})}
- if(BYE.test(text)&&text.split(/\s+/).length<=4&&st!=='correct'){C.st='ask';C.st='bye';bot(['Thanks Rohan. Tap the mic whenever you need me.'],[]);return setTimeout(cvClose,2600)}
- return newRequest(text,mode,st==='correct'?C.prev:null);
-}
+/* event log (kept on this device) */
+let ev=[];try{ev=JSON.parse(store.get('log','[]'))}catch(e){ev=[]}
+function logEv(kind,detail,extra){ev.unshift({ts:Date.now(),tester:tester||'anon',kind,detail:String(detail||'').slice(0,400),...(extra||{})});if(ev.length>2000)ev.length=2000;store.set('log',JSON.stringify(ev));renderLog()}
 
-async function newRequest(text,mode,prev){
- if(onTarget())goHome();
- C.st='busy';typing(true);C.miss=0;C.rel=null;
- const t0=performance.now();let r;
- try{r=await resolve(text)}catch(e){r={type:'not_available',intent:null,conf:0,tier:'error',alts:[],hint:{},answer:'',fact:null}}
- const ms=Math.round(performance.now()-t0),out=decide(r);
- typing(false);C.r=r;
- const a={id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:Date.now(),tester:tester||'anon',mode:prev?'correction':mode,text,lang:lang(text),tier:r.tier,type:r.type,intent:r.intent||'',conf:+r.conf.toFixed(2),alts:r.alts.join(' '),outcome:out,answer:r.answer||'',landed:'',ms,turns:1,expected:'',correct:null,bounce:false};
- save(a);C.att=a;
- if(prev){upd(prev.id,{expected:verdict(r),correct:verdict(r)===(prev.landed||verdict({type:prev.type,intent:prev.intent}))})}
- if(out==='info'){hl(r.fact?$(`[data-el="rel-${r.fact}"]`):null);upd(a.id,{landed:'info'});C.st='feedback';return bot([r.answer,'I found this on your screen. Did that answer your question?'],YN)}
- if(out==='not_available'){C.st='na';return bot([`I checked this screen. "${text.length>60?text.slice(0,57)+'…':text}" is not available here.`,'You can ask me something else, or I can take you to Help and Support.'],[{l:'Help and Support'},{l:'Ask something else',v:'__ask'}])}
- if(out==='unclear'){C.st='ask';return bot(['Sorry, I did not understand that. Could you say it another way?'],GREET_CHIPS.slice(0,2))}
- if(out==='clarify'){C.opts=[r.intent,...r.alts].filter(x=>IDS.includes(x)).slice(0,3);C.st='clarify';return bot([`I want to be sure I get this right. Did you mean ${C.opts.map(id=>INTENTS[id].label).join(', or ')}?`],[...C.opts.map(id=>({l:INTENTS[id].label,v:'__opt:'+id})),{l:'None of these',v:'none'}])}
- C.intent=r.intent;afterIntent(r.hint);
-}
-function afterIntent(h){
- const I=INTENTS[C.intent],p=pickRel(C.intent,h||{});
- hl(findEl(C.intent,p.rel||null));
- const found=`Yes, ${I.label} is available on this screen.`;
- if(p.choices){C.choices=p.choices;C.st='account';if(C.att)upd(C.att.id,{outcome:'picker'});return bot([found,`Which account is this for: ${p.choices.map(relName).join(' or ')}?`],p.choices.map(r=>({l:relName(r),v:r.last4})))}
- C.rel=p.rel;confirmStep(found);
-}
-function confirmStep(lead){
- const I=INTENTS[C.intent];hl(findEl(C.intent,C.rel));
- const q=`Shall I open ${I.label}${C.rel?' for '+relName(C.rel):''}?`+(SENS.includes(C.intent)?' The next screen will ask for an OTP.':'');
- C.st='confirm';bot(lead?[lead,q]:[q],YN);
-}
-function doOpen(){
- const I=INTENTS[C.intent];C.st='busy';bubble('bot','Opening it now.');
- setTimeout(()=>{open(C.intent,C.rel,C.att);if(C.att)C.att.landed=C.intent;cvEl.classList.add('mini');C.st='feedback';bot([`Here is ${I.label}. Is this what you were looking for?`],YN)},650);
-}
-function matchAcc(t,choices){
- const s=t.toLowerCase();let m=choices.find(r=>s.includes(r.last4));if(m)return m;
- if(/\b(tv|television|durable|consumer)\b|टीवी/.test(s))m=choices.find(r=>r.id==='cd');
- else if(/\b(flexi|personal)\b|फ्लेक्सी/.test(s))m=choices.find(r=>r.id==='fl');
- else if(/\bcard\b|कार्ड/.test(s))m=choices.find(r=>r.id==='ec');
- else if(/\b(first|pehla|pehle|pahla|one|1st)\b|पहला/.test(s))m=choices[0];
- else if(/\b(second|doosra|dusra|two|2nd)\b|दूसरा/.test(s))m=choices[1];
- return m||null;
-}
-function matchOpt(t,opts){
- if(t.startsWith('__opt:'))return opts.find(o=>o===t.slice(6))||null;
- const s=t.toLowerCase();
- const ord=[/\b(first|pehla|1st|one)\b|पहला/,/\b(second|doosra|dusra|2nd|two)\b|दूसरा/,/\b(third|teesra|3rd|three)\b|तीसरा/].findIndex(re=>re.test(s));
- if(ord>=0&&opts[ord])return opts[ord];
- const byLabel=opts.find(o=>s.includes(INTENTS[o].label.toLowerCase().split(' ')[0]));if(byLabel)return byLabel;
- const sc=score(t).filter(x=>opts.includes(x[0])&&x[1]>0);return sc.length?sc[0][0]:null;
-}
-// chip values with internal meaning
-const _reply=reply;
-reply=async(text,mode,shown)=>{if(text==='__ask'){bubble('me',shown||'Ask something else');chips([]);C.st='ask';return bot(['Sure. What would you like to do?'],GREET_CHIPS)}return _reply(text,mode,shown)};
+/* system instruction: the screen manifest + step-by-step behaviour */
+const ACC={'3069':'fl','7741':'cd','5530':'ec'};
+const SYS=()=>`You are the voice service assistant on the "Services" (My Account) screen of a lending app in India. You talk to the customer, Rohan, by voice only. This is a demo with dummy data.
 
-/* entry points */
-$('#qf').onsubmit=e=>{e.preventDefault();const v=$('#q').value.trim();$('#q').value='';$('#qf').classList.toggle('typing',!D);$('#q').blur();if(!v)return;if(!C.on){cvOpen();bot(['Hi Rohan, let me check that for you.'],[],false)}reply(v,'typed')};
-$('#cf').onsubmit=e=>{e.preventDefault();const v=$('#ci').value;$('#ci').value='';reply(v,'typed')};
-$('#cvbtn').onclick=()=>{cvOpen();if(!msgs.children.length)bot(['Hi Rohan, what would you like to do today?'],[])};
+WHAT IS ON THIS SCREEN
+Actions (each opens a screen):
+${IDS.map(id=>`- ${id}: ${INTENTS[id].label}. ${INTENTS[id].desc}. ${INTENTS[id].needs==='loan'?'Needs a loan account: Flexi Loan 3069 or TV Loan 7741.':INTENTS[id].needs==='card'?'Uses EMI Card 5530.':'No account needed.'}`).join('\n')}
+Facts shown on the screen:
+${RELS.map(r=>`- ${r.id}: ${r.fact}`).join('\n')}
 
-/* dictation: per-turn auto listen, with an always-listening fallback */
-let listening=false,streaming=false,autoTurn=false,autoBlocked=false,paused=false,empty=0,fin='',part='',silT,live=null;
-const recOn=on=>{$('#cmic').classList.toggle('rec',on);$('#mic').classList.toggle('rec',on);$('#vmic').classList.toggle('rec',on);cvEl.classList.toggle('listening',on)};
-function arm(ms){clearTimeout(silT);silT=setTimeout(onSilence,ms)}
-function onSilence(){
- if(!listening)return;
- if(streaming){const t=(fin+' '+part).trim();fin='';part='';if(!t){arm(60000);return}if(live){live.remove();live=null}if(C.st!=='busy'&&C.st!=='bye')reply(t,'voice');arm(60000);return}
- D.stop().catch(()=>{});
-}
-function autoListen(){
- if(!cfg.hands||!D||!C.on||listening||streaming||paused||!ANSWERABLE.includes(C.st))return;
- if(autoBlocked){chips([...(lastChips||[])]);return}
- setTimeout(()=>{if(!listening&&C.on&&ANSWERABLE.includes(C.st))listen(true)},250);
-}
-function listen(auto){
- if(!D){toast('Mic not available here. Type instead.');return}
- if(listening){if(streaming){streaming=false;setCvs();bubble('bot','Stopped listening. Tap the mic to talk again.')}else paused=!auto;D.stop().catch(()=>{});return}
- if(T)try{T.stop()}catch(e){}
- const stream=!auto&&cfg.hands&&autoBlocked;
- paused=false;fin='';part='';listening=true;autoTurn=!!auto;streaming=stream;if(D.setContinuous)D.setContinuous(stream);live=bubble('me live','Listening…');recOn(true);setCvs(stream?null:'Listening…');
- D.start().catch(e=>{
-  listening=false;streaming=false;stopLive();setCvs();
-  if(e?.code==='not_granted'){D=null;micState='declined';status();$('#mic').hidden=true;$('#cmic').hidden=true;$('#qf').classList.add('typing');return toast('Mic not available here. Type instead.')}
-  if(auto){autoBlocked=true;bubble('bot','Tap the mic once and I will keep listening for the rest of our chat.');return}
-  toast('Mic not available here. Type instead.');
- });
- if(stream)bubble('bot','I will keep listening now, so I will reply in text. Tap the mic to stop.');
- arm(stream?60000:7000);
-}
-function stopLive(){if(live){live.remove();live=null}recOn(false)}
-$('#mic').onclick=()=>{const fresh=!C.on;cvOpen();if(fresh&&!msgs.children.length)bot(['Hi Rohan, what would you like to do today?'],[],false);listen()};
-$('#cmic').onclick=()=>listen();
-$('#vmic').onclick=()=>listen();
-function wireD(){
- D.onPartial(({text})=>{part=text||'';if(!live)live=bubble('me live','');live.textContent=(fin+' '+part).trim()||'Listening…';msgs.scrollTop=msgs.scrollHeight;arm(1700)});
- D.onFinal(({text})=>{fin=(fin+' '+(text||'')).trim();part='';if(!live)live=bubble('me live','');live.textContent=fin;arm(1700)});
- D.onState(({state})=>{
-  if(state!=='idle'||!listening)return;
-  const wasStream=streaming;listening=false;streaming=false;clearTimeout(silT);
-  const t=(fin+' '+part).trim(),wasAuto=autoTurn;stopLive();setCvs();
-  if(wasStream){if(t&&C.st!=='busy')reply(t,'voice');return}
-  if(t){empty=0;paused=false;return reply(t,'voice')}
-  if(paused||!C.on)return;
-  if(wasAuto&&++empty<2){bubble('bot',"I didn't hear anything. I'm listening again.");return autoListen()}
-  empty=0;paused=true;bubble('bot',"Tap the mic when you're ready.");
- });
+HOW TO RUN EVERY CONVERSATION
+1. Ask one short question at a time, then stop and wait for the answer. Never ask two questions in one turn.
+2. When the customer asks for something, first verify it against this screen:
+   a. If it matches an action: call show_on_screen, then say it is available on this screen. If it needs a loan account and the customer has not said which, ask which one (Flexi Loan ending 3069 or TV Loan ending 7741). Then ask "Shall I open it?". Only after a clear yes, call open_screen. For bank_change and emi_card_block, say the next screen will ask for an OTP before you open it.
+   b. If the answer is one of the facts: call show_fact, answer in one sentence using only that fact, then ask whether that answered the question.
+   c. Otherwise: call not_available, say it is not available on this screen, and offer Help and Support or something else.
+3. After open_screen or a fact answer, ask "Is this what you were looking for?" and call record_feedback with the answer. If it was wrong, ask what they wanted and start again from step 2.
+4. If unsure what they mean, ask a short clarifying question offering at most three options from the actions list.
+5. When they say they are done (that's all, bas, bye, thank you), say a short goodbye and call end_conversation.
+
+STYLE
+Reply in the customer's language: English, Hindi or Hinglish, matching how they speak. Keep each turn to one or two short sentences. Sound warm and calm. Never invent amounts, dates, accounts or actions. Never ask for real account numbers, OTPs, PAN, Aadhaar or other personal details.`;
+
+const S_STR={type:'STRING'};
+const TOOLS=[{functionDeclarations:[
+ {name:'show_on_screen',description:'Highlight where an action is on the current screen. Call this when the request matches an action, before telling the customer it is available.',parameters:{type:'OBJECT',properties:{action:{type:'STRING',enum:IDS},account:{type:'STRING',enum:['3069','7741','5530'],description:'Last 4 digits if known'}},required:['action']}},
+ {name:'open_screen',description:'Open the screen for an action. Only after the customer clearly said yes.',parameters:{type:'OBJECT',properties:{action:{type:'STRING',enum:IDS},account:{type:'STRING',enum:['3069','7741','5530']}},required:['action']}},
+ {name:'show_fact',description:'Highlight the on-screen card that holds a fact you are about to read out.',parameters:{type:'OBJECT',properties:{fact:{type:'STRING',enum:['fl','cd','ec']}},required:['fact']}},
+ {name:'not_available',description:'Record that the request is not available on this screen.',parameters:{type:'OBJECT',properties:{request:{...S_STR,description:'What the customer asked for, in short'}},required:['request']}},
+ {name:'record_feedback',description:'Record whether the screen or answer was what the customer wanted.',parameters:{type:'OBJECT',properties:{correct:{type:'BOOLEAN'},wanted:{...S_STR,description:'If wrong, what they actually wanted'}},required:['correct']}},
+ {name:'go_back',description:'Go back to the Services screen.',parameters:{type:'OBJECT',properties:{}}},
+ {name:'end_conversation',description:'End the voice session after saying goodbye.',parameters:{type:'OBJECT',properties:{}}}
+]}];
+
+function runTool(name,a){
+ a=a||{};const rel=a.account?RELS.find(r=>r.last4===a.account):null;
+ if(name==='show_on_screen'||name==='open_screen'){
+  const I=INTENTS[a.action];if(!I)return{error:'unknown action'};
+  let r=rel;
+  if(I.needs){const el=RELS.filter(x=>x.kind===I.needs);if(r&&r.kind!==I.needs)return{error:`${I.label} is not available for that account. Valid: ${el.map(x=>x.name+' '+x.last4).join(', ')}`};if(!r&&el.length===1)r=el[0]}
+  if(name==='show_on_screen'){if(onTarget())goHome();hl(findEl(a.action,r));logEv('shown',a.action,{action:a.action,account:r?.last4||''});return{result:'highlighted',available:true,needs_account:!!I.needs&&!r,accounts:I.needs&&!r?RELS.filter(x=>x.kind===I.needs).map(x=>x.name+' ending '+x.last4):undefined}}
+  if(I.needs&&!r)return{error:'ask which account first: '+RELS.filter(x=>x.kind===I.needs).map(x=>x.name+' ending '+x.last4).join(' or ')};
+  open(a.action,r,null);logEv('opened',a.action,{action:a.action,account:r?.last4||''});return{result:'opened',screen:I.label,account:r?r.name+' '+r.last4:null,otp_required:SENS.includes(a.action)};
+ }
+ if(name==='show_fact'){if(onTarget())goHome();const e=$(`[data-el="rel-${a.fact}"]`);hl(e);logEv('fact',a.fact,{action:'info'});return{result:'highlighted',fact:RELS.find(x=>x.id===a.fact)?.fact}}
+ if(name==='not_available'){clearHL();logEv('not_available',a.request,{action:'none'});return{result:'logged'}}
+ if(name==='record_feedback'){logEv(a.correct?'right':'wrong',a.wanted||'',{correct:!!a.correct});return{result:'logged'}}
+ if(name==='go_back'){goHome();return{result:'ok'}}
+ if(name==='end_conversation'){setTimeout(()=>endSession('Goodbye'),2500);return{result:'ending'}}
+ return{error:'unknown tool'};
 }
 
-/* log store */
-function save(a){log.unshift(a);persist();renderLog();if(DB)DB.doc('attempts/'+a.id).set(a).catch(()=>{dbState='error';status()})}
-function upd(id,p){const a=log.find(x=>x.id===id);if(a)Object.assign(a,p);persist();renderLog();if(DB)DB.doc('attempts/'+id).update(p).catch(()=>{})}
-const pct=(n,d)=>d?Math.round(100*n/d)+'%':'–';
-const med=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]};
-function bars(rows){return rows.map(([l,n,d])=>`<div class="r"><span>${esc(l)}</span><div class="t"><i style="width:${d?Math.round(100*n/d):0}%"></i></div><em>${pct(n,d)} <span class="small">(${d})</span></em></div>`).join('')}
-function renderLog(){
- const m=log.filter(a=>a.correct===true||a.correct===false),ok=m.filter(a=>a.correct);
- const ai=log.filter(a=>a.tier==='ai').length,landed=log.filter(a=>a.landed&&a.landed!=='info');
- const avgT=landed.length?(landed.reduce((x,a)=>x+(a.turns||1),0)/landed.length).toFixed(1):'–';
- $('#kpis').innerHTML=[
-  ['Requests',log.length],['Marked by testers',m.length],['Correct (marked)',pct(ok.length,m.length),1],
-  ['Answered from screen',log.filter(a=>a.outcome==='info').length],['Not on this screen',log.filter(a=>a.outcome==='not_available').length],['Avg turns to open a screen',avgT],
-  ['Bounce-backs',log.filter(a=>a.bounce).length],['Median ms',med(log.map(a=>a.ms))],['Sent to AI tier',pct(ai,log.length)],
-  ['Wrong into bank / card',m.filter(a=>!a.correct&&SENS.includes(a.landed)).length]
- ].map(([l,v,h])=>`<div${h?' class="hl"':''}><b>${esc(v)}</b><span>${l}</span></div>`).join('');
- $('#lbars').innerHTML=bars(['en','hinglish','hi'].map(k=>[LN[k],ok.filter(a=>a.lang===k).length,m.filter(a=>a.lang===k).length]));
- const opts=v=>`<option value="">–</option>`+[...IDS,'info','none'].map(id=>`<option value="${id}"${id===v?' selected':''}>${esc(name(id))}</option>`).join('');
- $('#ltab').innerHTML=`<thead><tr><th>Time</th><th>Tester</th><th>Request</th><th>Lang</th><th>Tier</th><th>Verified as</th><th>Outcome</th><th>Turns</th><th>Landed</th><th>ms</th><th>Expected</th></tr></thead><tbody>${log.slice(0,200).map(a=>`<tr><td>${new Date(a.ts).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</td><td>${esc(a.tester)}</td><td>${esc(a.text)}${a.answer?`<br><span class="small">Bot: ${esc(a.answer)}</span>`:''}${a.bounce?' <span class="tag r">bounced</span>':''}</td><td>${esc(a.lang)}</td><td>${esc(a.tier)}</td><td>${esc(a.type==='navigate'?a.intent:a.type||a.intent)} · ${esc(a.conf)}</td><td>${esc(a.outcome)}</td><td>${esc(a.turns||1)}</td><td>${esc(a.landed||'–')}</td><td>${esc(a.ms)}</td><td><select data-id="${esc(a.id)}" aria-label="Expected">${opts(a.expected)}</select>${a.correct===true?' <span class="tag g">right</span>':a.correct===false?' <span class="tag r">wrong</span>':''}</td></tr>`).join('')}</tbody>`;
+/* audio */
+let ws=null,ctx=null,stream=null,src=null,node=null,mute=false,live=false,playing=0,nextT=0,srcs=[],turnStart=0,lastUserAt=0,botTxt='',meTxt='',newBotTurn=true,pendingText=null;
+const WORKLET=`class P extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/16000;this.s=0;this.c=0;this.b=new Int16Array(640);this.n=0}process(i){const ch=i[0]&&i[0][0];if(!ch)return true;for(let k=0;k<ch.length;k++){this.s+=ch[k];this.c++;if(this.c>=this.r){const v=Math.max(-1,Math.min(1,this.s/this.c));this.b[this.n++]=v<0?v*32768:v*32767;this.s=0;this.c-=this.r;if(this.n===640){this.port.postMessage(this.b.slice(0));this.n=0}}}return true}}registerProcessor('pcm16',P);`;
+function b64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
+function sendAudio(i16){if(!live||mute||!ws||ws.readyState!==1)return;ws.send(JSON.stringify({realtimeInput:{audio:{data:b64(new Uint8Array(i16.buffer)),mimeType:'audio/pcm;rate=16000'}}}))}
+function playPcm(b64s){
+ const bin=atob(b64s),n=bin.length>>1,f=new Float32Array(n);
+ for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>=32768)v-=65536;f[i]=v/32768}
+ const buf=ctx.createBuffer(1,n,24000);buf.copyToChannel?buf.copyToChannel(f,0):buf.getChannelData(0).set(f);
+ const s=ctx.createBufferSource();s.buffer=buf;s.connect(ctx.destination);
+ const t=Math.max(ctx.currentTime+0.03,nextT);s.start(t);nextT=t+buf.duration;
+ playing++;srcs.push(s);setState('speaking');
+ s.onended=()=>{playing--;srcs=srcs.filter(x=>x!==s);if(!playing&&live)setState(mute?'muted':'listening')};
 }
-$('#ltab').onchange=e=>{const s=e.target.closest('select[data-id]');if(!s)return;const a=log.find(x=>x.id===s.dataset.id);if(!a)return;const v=s.value;upd(a.id,v?{expected:v,correct:v===(a.landed||(a.outcome==='not_available'?'none':''))}:{expected:'',correct:null})};
-const CSVQ=v=>{const s=String(v??'');return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
-const csv=(rows,cols)=>[cols.join(','),...rows.map(r=>cols.map(c=>CSVQ(r[c])).join(','))].join('\n');
-const LCOLS=['ts','tester','mode','text','lang','tier','type','intent','conf','alts','outcome','answer','turns','landed','ms','expected','correct','bounce'];
-async function exportCsv(fn,text){
- if(DL){try{await DL.save({filename:fn,data:text});return}catch(e){try{await DL.save({filename:fn,data:new Blob([text],{type:'text/csv'})});return}catch(x){}}}
- try{await navigator.clipboard.writeText(text);toast('CSV copied to clipboard')}catch(e){toast('Could not export here')}
-}
-const logCsv=()=>csv(log.map(a=>({...a,ts:new Date(a.ts).toLocaleString()})),LCOLS);
-$('#lx').onclick=()=>exportCsv('voice-nav-poc-log.csv',logCsv());
-$('#lc').onclick=async()=>{try{await navigator.clipboard.writeText(logCsv());toast('CSV copied')}catch(e){toast('Copy not allowed here')}};
+function stopPlayback(){srcs.forEach(s=>{try{s.stop()}catch(e){}});srcs=[];playing=0;nextT=0;if(live)setState(mute?'muted':'listening')}
 
-/* tabs */
+async function startSession(firstText){
+ if(live||ws)return;
+ if(!L.key&&!L.tokenUrl){openSetup();return toast('Add your Gemini API key in Setup first',2600)}
+ C.on=true;cvEl.classList.add('on');$('#cvbtn').style.display='none';$('#bn').style.display='none';
+ capBot('Hi Rohan, connecting you to the assistant…');capMe('');setState('connecting');
+ try{
+  ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
+ }catch(e){logEv('error','mic: '+(e.name||e.message));capBot('I need the microphone. Allow mic access for this site in the browser settings, then tap the mic again.');setState('idle');C.on=false;return}
+ let url;
+ try{
+  if(L.tokenUrl){const r=await fetch(L.tokenUrl);const j=await r.json();const tok=j.token||j.name;if(!tok)throw new Error('no token');url='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token='+encodeURIComponent(tok)}
+  else url='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(L.key);
+ }catch(e){logEv('error','token: '+e.message);capBot('Could not get a session token from the token URL.');return endSession()}
+ ws=new WebSocket(url);
+ ws.onopen=()=>{
+  const gen={responseModalities:['AUDIO']};
+  if(L.voice||L.lang){gen.speechConfig={};if(L.voice)gen.speechConfig.voiceConfig={prebuiltVoiceConfig:{voiceName:L.voice}};if(L.lang)gen.speechConfig.languageCode=L.lang}
+  ws.send(JSON.stringify({setup:{model:'models/'+L.model,generationConfig:gen,systemInstruction:{parts:[{text:SYS()}]},tools:TOOLS,inputAudioTranscription:{},outputAudioTranscription:{}}}));
+ };
+ ws.onmessage=async e=>{let m;try{m=JSON.parse(typeof e.data==='string'?e.data:await e.data.text())}catch(x){return}onMsg(m)};
+ ws.onerror=()=>logEv('error','websocket error');
+ ws.onclose=e=>{if(live||C.on){const why=e.reason||('closed ('+e.code+')');logEv('closed',why);capBot(e.code===1000?'Session ended. Tap the mic to talk again.':'Connection closed: '+why+'. Check the API key and model name in Setup, then tap the mic.');}cleanup()};
+ pendingText=firstText||null;
+}
+async function startMic(){
+ src=ctx.createMediaStreamSource(stream);
+ try{
+  const url=URL.createObjectURL(new Blob([WORKLET],{type:'application/javascript'}));
+  await ctx.audioWorklet.addModule(url);node=new AudioWorkletNode(ctx,'pcm16');node.port.onmessage=e=>sendAudio(e.data);
+ }catch(err){
+  const r=ctx.sampleRate/16000;let s=0,c=0,b=new Int16Array(640),n=0;
+  node=ctx.createScriptProcessor(4096,1,1);
+  node.onaudioprocess=ev=>{const ch=ev.inputBuffer.getChannelData(0);for(let k=0;k<ch.length;k++){s+=ch[k];c++;if(c>=r){const v=Math.max(-1,Math.min(1,s/c));b[n++]=v<0?v*32768:v*32767;s=0;c-=r;if(n===640){sendAudio(b.slice(0));n=0}}}};
+ }
+ const g=ctx.createGain();g.gain.value=0;src.connect(node);node.connect(g);g.connect(ctx.destination);
+}
+function onMsg(m){
+ if(m.setupComplete){live=true;startMic();setState('listening');logEv('session','started',{model:L.model});
+  ws.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:pendingText?`(Customer typed:) ${pendingText}`:'(The customer just opened the voice assistant on the Services screen. Greet Rohan in one short sentence and ask what he would like to do.)'}]}],turnComplete:true}}));
+  if(pendingText){capMe(pendingText);logEv('heard',pendingText,{mode:'typed'})}pendingText=null;return}
+ if(m.serverContent){
+  const sc=m.serverContent;
+  if(sc.interrupted){stopPlayback();newBotTurn=true}
+  if(sc.inputTranscription?.text){if(!meTxt)turnStart=0;meTxt+=sc.inputTranscription.text;capMe(meTxt.trim());lastUserAt=Date.now();newBotTurn=true}
+  if(sc.outputTranscription?.text){if(newBotTurn){botTxt='';newBotTurn=false}botTxt+=sc.outputTranscription.text;capBot(botTxt.trim())}
+  const parts=sc.modelTurn?.parts||[];
+  for(const p of parts){if(p.inlineData?.data&&/audio/.test(p.inlineData.mimeType||'audio')){if(lastUserAt&&!turnStart){turnStart=Date.now();logEv('latency',String(turnStart-lastUserAt),{ms:turnStart-lastUserAt})}playPcm(p.inlineData.data)}}
+  if(sc.turnComplete){if(meTxt.trim())logEv('heard',meTxt.trim(),{mode:'voice'});if(botTxt.trim())logEv('said',botTxt.trim());meTxt='';lastUserAt=0;newBotTurn=true}
+ }
+ if(m.toolCall){
+  const out=(m.toolCall.functionCalls||[]).map(fc=>({id:fc.id,name:fc.name,response:runTool(fc.name,fc.args)}));
+  ws.send(JSON.stringify({toolResponse:{functionResponses:out}}));
+ }
+ if(m.goAway){capBot('This session is about to end. Tap the mic to start a new one.');logEv('closed','goAway')}
+}
+function cleanup(){
+ live=false;try{node&&node.disconnect()}catch(e){}try{src&&src.disconnect()}catch(e){}node=null;src=null;
+ if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+ stopPlayback();ws=null;setState('idle');
+}
+function endSession(msg){
+ if(msg)capBot(msg);
+ const w=ws;ws=null;live=false;C.on=false;try{w&&w.close(1000)}catch(e){}cleanup();
+ setTimeout(()=>{if(!ws){cvEl.classList.remove('on');clearHL();$('#cvbtn').style.display='';if(!onTarget())$('#bn').style.display='grid'}},1200);
+}
+
+/* controls */
+$('#mic').onclick=()=>{if(!live&&!ws)startSession();else{mute=!mute;setState(mute?'muted':'listening')}};
+$('#vmic').onclick=()=>{if(!live&&!ws)return startSession();mute=!mute;if(mute)stopPlayback();setState(mute?'muted':'listening');$('#vmic').classList.toggle('rec',!mute)};
+$('#cvbtn').onclick=()=>startSession();
+$('#cvx').onclick=()=>endSession('Goodbye');
+$('#qf').onsubmit=e=>{e.preventDefault();const v=$('#q').value.trim();$('#q').value='';$('#qf').classList.remove('typing');$('#q').blur();if(!v)return;
+ if(live&&ws){ws.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:v}]}],turnComplete:true}}));capMe(v);logEv('heard',v,{mode:'typed'})}else startSession(v)};
+$('#q').oninput=e=>$('#qf').classList.toggle('typing',!!e.target.value.trim());
+
+/* setup + log panel */
+function openSetup(){document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.p==='setup'));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-setup'));$('#lk').focus()}
 $('.tabs').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.p))};
-for(const[id,k]of[['#cr','route'],['#cs','sug']])$(id).oninput=e=>{const v=parseFloat(e.target.value);if(v>=0&&v<=1)cfg[k]=v};
-$('#cru').onchange=e=>cfg.rules=e.target.checked;
-$('#clang').onchange=e=>{cfg.lang=e.target.value};
-$('#chf').onchange=e=>{cfg.hands=e.target.checked;setCvs()};
-$('#cvo').onchange=e=>{cfg.voice=e.target.checked;if(!cfg.voice&&T)try{T.stop()}catch(x){}};
+for(const[id,k]of[['#lk','key'],['#lt','tokenUrl'],['#lm','model'],['#lv','voice'],['#ll','lang']]){$(id).value=L[k];$(id).onchange=e=>{L[k]=e.target.value.trim();store.set(k,L[k]);status()}}
+$('#tester').value=tester;$('#tester').oninput=e=>{tester=e.target.value.trim();store.set('tester',tester)};
+$('#lclr').onclick=()=>{L.key='';store.set('key','');$('#lk').value='';status();toast('Key removed from this device')};
 function status(){
  const row=(k,ok,t)=>`<div><b>${k}</b><span class="${ok?'ok':'no'}">${esc(t)}</span></div>`;
- $('#status').innerHTML=
-  row('Voice',micState==='ready',{ready:'Mic ready (Safari speech recognition)',checking:'Checking…',declined:'Mic permission declined. Typing still works.',none:'Speech recognition not available in this browser. Use Safari on iPad. Typing still works.'}[micState])+
-  row('Bot voice',ttsState==='ready',{ready:'Bot reads its questions aloud (iPad voice).',checking:'Checking…',none:'Not available here. Questions show as text.'}[ttsState])+
-  row('AI tier',aiState==='ready',{ready:'Ready. Asks permission on first use.',checking:'Checking…',declined:'Permission declined. Rules tier only.',none:'Off in the iPad build. Keyword rules handle actions and on-screen facts.'}[aiState])+
-  row('Shared log',dbState==='ready',{ready:'Connected. Everyone sees the same log.',checking:'Connecting…',error:'Could not save. Log kept on this device only.',none:'Saved on this iPad only. Export CSV to share.'}[dbState]);
+ const mic=!!navigator.mediaDevices?.getUserMedia,ws_=!!window.WebSocket,secure=window.isSecureContext;
+ $('#status').innerHTML=row('Microphone',mic&&secure,mic&&secure?'Available. The browser asks once.':!secure?'Needs an https:// link.':'Not available in this browser.')+
+  row('Connection',!!(L.key||L.tokenUrl)&&ws_,L.tokenUrl?'Ephemeral token from your token URL':L.key?'API key saved on this device':'Add an API key or token URL')+
+  row('Model',true,L.model);
 }
-status();renderLog();
-
-/* test set */
-const TS=`download my loan statement|soa_download|en
-I need account statement|soa_download|en
-statement chahiye|soa_download|hinglish
-mera TV loan ka statement bhejo|soa_download|hinglish
-SOA download|soa_download|en
-loan ka hisaab dikhao|soa_download|hinglish
-मुझे स्टेटमेंट चाहिए|soa_download|hi
-flexi loan statement for last year|soa_download|en
-statement of account for 3069|soa_download|en
-pichle saal ka statement|soa_download|hinglish
-where can I see all my transactions on the loan|soa_download|en
-खाते का विवरण दिखाओ|soa_download|hi
-show my EMI schedule|repayment_schedule|en
-how many EMIs are left|repayment_schedule|en
-kitni EMI baaki hai|repayment_schedule|hinglish
-repayment schedule of TV loan|repayment_schedule|en
-next EMI kab hai|info|hinglish
-loan kab khatam hoga|repayment_schedule|hinglish
-when does my loan end|repayment_schedule|en
-amortization schedule|repayment_schedule|en
-मेरी कितनी किश्तें बाकी हैं|repayment_schedule|hi
-EMI dates dikhao|repayment_schedule|hinglish
-tenure remaining on 7741|repayment_schedule|en
-interest certificate for tax|interest_certificate|en
-ITR ke liye certificate chahiye|interest_certificate|hinglish
-provisional interest certificate|interest_certificate|en
-income tax certificate download|interest_certificate|en
-tax filing ke liye interest ka document|interest_certificate|hinglish
-certificate for tax saving|interest_certificate|en
-interest paid certificate for this year|interest_certificate|en
-ब्याज प्रमाणपत्र चाहिए|interest_certificate|hi
-CA ne interest certificate manga hai|interest_certificate|hinglish
-certificate of interest paid on flexi loan|interest_certificate|en
-tax wala certificate|interest_certificate|hinglish
-pay my EMI|pay_emi|en
-EMI bharna hai|pay_emi|hinglish
-pay overdue amount|pay_emi|en
-I want to make a payment|pay_emi|en
-TV loan ki EMI pay karni hai|pay_emi|hinglish
-clear my dues|pay_emi|en
-bounce charges ke saath payment|pay_emi|hinglish
-₹4210 pay karna hai|pay_emi|hinglish
-मुझे किश्त भरनी है|pay_emi|hi
-pay interest on flexi loan|pay_emi|en
-payment karo 3069 ka|pay_emi|hinglish
-EMI miss ho gayi ab kya karun|pay_emi|hinglish
-change my bank account|bank_change|en
-bank change karna hai|bank_change|hinglish
-update mandate|bank_change|en
-EMI kisi aur bank se katni chahiye|bank_change|hinglish
-new bank account for auto debit|bank_change|en
-NACH change|bank_change|en
-mera account number badalna hai|bank_change|hinglish
-बैंक अकाउंट बदलना है|bank_change|hi
-switch auto pay to HDFC|bank_change|en
-mandate cancel karke naya lagana hai|bank_change|hinglish
-my EMI should be debited from another account|bank_change|en
-block my EMI card|emi_card_block|en
-card kho gaya|emi_card_block|hinglish
-I lost my card|emi_card_block|en
-unblock EMI card|emi_card_block|en
-card block karo jaldi|emi_card_block|hinglish
-someone stole my wallet with the card|emi_card_block|en
-freeze my card|emi_card_block|en
-कार्ड ब्लॉक करना है|emi_card_block|hi
-EMI card chori ho gaya|emi_card_block|hinglish
-card wapas chalu karna hai|emi_card_block|hinglish
-temporarily disable card 5530|emi_card_block|en
-मेरा कार्ड गुम हो गया|emi_card_block|hi
-my profile|profile|en
-change my email id|profile|en
-address update karna hai|profile|hinglish
-meri details dikhao|profile|hinglish
-update mobile number|profile|en
-where is my personal information|profile|en
-naam galat hai profile mein|profile|hinglish
-प्रोफाइल दिखाओ|profile|hi
-change communication address|profile|en
-email badalna hai|profile|hinglish
-my account settings|profile|en
-help|help_support|en
-talk to customer care|help_support|en
-mujhe kisi se baat karni hai|help_support|hinglish
-raise a complaint|help_support|en
-call me back|help_support|en
-support chahiye|help_support|hinglish
-मदद चाहिए|help_support|hi
-I have a problem|help_support|en
-connect me to an agent|help_support|en
-shikayat darj karni hai|help_support|hinglish
-what is the weather today|none|en
-apply for a new home loan|none|en
-FD rates kya hai|none|hinglish
-tell me a joke|none|en
-cricket score|none|en
-why is my CIBIL low|none|en
-gold loan chahiye|none|hinglish
-नया लोन चाहिए|none|hi
-book a flight|none|en
-hello|none|en
-recharge my phone|none|en
-insurance claim kaise kare|none|hinglish
-foreclose my loan|none|en
-NOC kaise milega|none|hinglish
-when is my interest due|info|en
-flexi loan pe kitna due hai|info|hinglish
-my TV loan EMI amount|info|en
-card ki limit kitni hai|info|hinglish
-is this month's EMI paid|info|en
-अगली EMI कब है|info|hi`;
-$('#ts').value=TS;
-let stop=false,lastRes=[];
-$('#tstop').onclick=()=>{stop=true};
-$('#tr').onclick=async()=>{
- const rows=$('#ts').value.split('\n').map(l=>l.split('|').map(s=>s.trim())).filter(r=>r[0]&&r[1]).map(([text,exp,lg])=>({text,exp:exp==='none'||exp==='info'||IDS.includes(exp)?exp:'none',lg:LN[lg]?lg:lang(text)}));
- if(!rows.length)return;
- stop=false;$('#tr').disabled=true;$('#tstop').disabled=false;$('#tres').innerHTML='';
- const res=new Array(rows.length);let done=0,i=0;
- const tick=()=>{$('#tp').style.width=Math.round(100*done/rows.length)+'%';$('#tpn').textContent=`${done} of ${rows.length}`};tick();
- async function worker(){while(!stop&&i<rows.length){const k=i++,row=rows[k];const t0=performance.now();let r;try{r=await resolve(row.text)}catch(e){r={intent:'none',conf:0,tier:'error',alts:[],hint:{}}}const ms=Math.round(performance.now()-t0),out=decide(r);
-  const ok=row.exp==='none'?(out==='not_available'||out==='unclear'):row.exp==='info'?out==='info':out==='route'&&r.intent===row.exp;
-  const top3=row.exp==='none'||row.exp==='info'?ok:[r.intent,...r.alts].includes(row.exp)&&(out==='route'||out==='clarify');
-  res[k]={...row,got:verdict(r),answer:r.answer||'',conf:+r.conf.toFixed(2),tier:r.tier,out,ms,ok,top3,sensBad:out==='route'&&SENS.includes(r.intent)&&r.intent!==row.exp};
-  if($('#tlog').checked)save({id:'t'+Date.now().toString(36)+k,ts:Date.now(),tester:(tester||'anon')+' (test set)',mode:'testset',text:row.text,lang:row.lg,tier:r.tier,type:r.type,intent:r.intent||'',conf:+r.conf.toFixed(2),alts:r.alts.join(' '),outcome:out,answer:r.answer||'',turns:1,landed:out==='route'?r.intent:out==='info'?'info':'',ms,expected:row.exp,correct:ok,bounce:false});
-  done++;tick()}}
- await Promise.all([worker(),worker(),worker()]);
- $('#tr').disabled=false;$('#tstop').disabled=true;
- lastRes=res.filter(Boolean);renderTest(lastRes);
-};
-function renderTest(R){
- const inS=R.filter(r=>r.exp!=='none'&&r.exp!=='info'),out=R.filter(r=>r.exp==='none'),inf=R.filter(r=>r.exp==='info');
- const k=[['Routed straight to the right screen',pct(inS.filter(r=>r.ok).length,inS.length),1],['Right screen in top 3',pct(inS.filter(r=>r.top3).length,inS.length)],['Answered from screen',pct(inf.filter(r=>r.ok).length,inf.length)],['Not-on-screen caught',pct(out.filter(r=>r.ok).length,out.length)],['Wrong into bank / card',R.filter(r=>r.sensBad).length],['Median ms',med(R.map(r=>r.ms))],['Handled by rules tier',pct(R.filter(r=>r.tier==='rules').length,R.length)]];
- const miss=R.filter(r=>!r.ok);
- $('#tres').innerHTML=`<div class="kpis">${k.map(([l,v,h])=>`<div${h?' class="hl"':''}><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>
- <div><h3 style="font-size:16px;margin-bottom:8px">By language</h3><div class="bars">${bars(['en','hinglish','hi'].map(g=>[LN[g],R.filter(r=>r.lg===g&&r.ok).length,R.filter(r=>r.lg===g).length]))}</div></div>
- <div><h3 style="font-size:16px;margin-bottom:8px">By intent</h3><div class="bars">${bars([...IDS,'info','none'].map(id=>[name(id),R.filter(r=>r.exp===id&&r.ok).length,R.filter(r=>r.exp===id).length]))}</div></div>
- <div class="f"><button class="btn" id="tx">Export results CSV</button></div>
- <div><h3 style="font-size:16px;margin-bottom:8px">Misses (${miss.length})</h3><div class="scroll"><table class="stack"><thead><tr><th>Phrase</th><th>Expected</th><th>Got</th><th>Outcome</th><th>Tier</th><th>Conf</th></tr></thead><tbody>${miss.map(r=>`<tr><td>${esc(r.text)}${r.answer?`<br><span class="small">Bot: ${esc(r.answer)}</span>`:''}</td><td>${esc(r.exp)}</td><td>${esc(r.got)}${r.sensBad?' <span class="tag r">sensitive</span>':''}</td><td>${esc(r.out)}</td><td>${esc(r.tier)}</td><td>${esc(r.conf)}</td></tr>`).join('')}</tbody></table></div></div>`;
- $('#tx').onclick=()=>exportCsv('voice-nav-poc-testset.csv',csv(R,['text','exp','lg','got','answer','conf','tier','out','ok','top3','sensBad','ms']));
+status();
+const pct=(n,d)=>d?Math.round(100*n/d)+'%':'–';
+const med=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]};
+function renderLog(){
+ const c=k=>ev.filter(e=>e.kind===k).length,fb=c('right')+c('wrong');
+ $('#kpis').innerHTML=[['Customer turns',c('heard')],['Shown on screen',c('shown')],['Screens opened',c('opened')],['Answered from screen',c('fact')],['Not on this screen',c('not_available')],['Right (customer said)',pct(c('right'),fb),1],['Median reply start, ms',med(ev.filter(e=>e.kind==='latency').map(e=>e.ms))],['Errors',c('error')]]
+  .map(([l,v,h])=>`<div${h?' class="hl"':''}><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+ $('#ltab').innerHTML=`<thead><tr><th>Time</th><th>Tester</th><th>Event</th><th>Detail</th></tr></thead><tbody>${ev.slice(0,300).map(e=>`<tr><td>${new Date(e.ts).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})}</td><td>${esc(e.tester)}</td><td><span class="tag${e.kind==='right'||e.kind==='opened'?' g':e.kind==='wrong'||e.kind==='error'?' r':''}">${esc(e.kind)}</span></td><td>${esc(e.detail)}</td></tr>`).join('')}</tbody>`;
 }
+renderLog();
+const CSVQ=v=>{const s=String(v??'');return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+$('#lx').onclick=()=>{const cols=['ts','tester','kind','detail','action','account','mode','ms','correct'];const t=[cols.join(','),...ev.map(e=>cols.map(k=>CSVQ(k==='ts'?new Date(e.ts).toLocaleString():e[k])).join(','))].join('\n');const u=URL.createObjectURL(new Blob([t],{type:'text/csv'}));const a=document.createElement('a');a.href=u;a.download='voice-nav-live-log.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
+$('#lcl').onclick=()=>{ev=[];store.set('log','[]');renderLog()};
 
-/* native iPad / Safari adapters (no Claude platform here) */
-let lastTap=0;document.addEventListener('pointerdown',()=>{lastTap=Date.now();if(!window.__ttsUnlocked&&window.speechSynthesis){try{speechSynthesis.speak(new SpeechSynthesisUtterance(' '));window.__ttsUnlocked=true}catch(e){}}},true);
-try{log=JSON.parse(localStorage.getItem('vn-log')||'[]')}catch(e){log=[]}
-const persist=()=>{try{localStorage.setItem('vn-log',JSON.stringify(log.slice(0,1000)))}catch(e){}};
-(function(){
- const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(SR){
-  let rec=null,cb={p:()=>{},f:()=>{},s:()=>{}},cont=false;
-  D={
-   setContinuous(v){cont=!!v},
-   onPartial(f){cb.p=f},onFinal(f){cb.f=f},onState(f){cb.s=f},
-   start(){return new Promise((res,rej)=>{
-    let started=false;
-    try{rec=new SR()}catch(e){return rej({code:'error'})}
-    rec.lang=cfg.lang||'en-IN';rec.interimResults=true;rec.continuous=cont;rec.maxAlternatives=1;
-    rec.onstart=()=>{started=true;cb.s({state:'listening'});res()};
-    rec.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)cb.f({text:r[0].transcript});else interim+=r[0].transcript}cb.p({text:interim})};
-    rec.onerror=e=>{if(!started){const code=e.error==='not-allowed'||e.error==='service-not-allowed'?(Date.now()-lastTap<1500?'not_granted':'needs_gesture'):e.error;rej({code})}};
-    rec.onend=()=>{if(started)cb.s({state:'idle',reason:'stopped'});else rej({code:'needs_gesture'})};
-    try{rec.start()}catch(e){rej({code:Date.now()-lastTap<1500?'error':'needs_gesture'})}
-   })},
-   stop(){try{rec&&rec.stop()}catch(e){}return Promise.resolve()}
-  };
-  micState='ready';wireD();$('#mic').hidden=false;$('#cmic').hidden=false;
- } else micState='none';
- $('#qf').classList.toggle('typing',!D);
- if(window.speechSynthesis){
-  let stCb=()=>{};
-  const pickVoice=()=>{const v=speechSynthesis.getVoices();return v.find(x=>/en[-_]IN/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null};
-  T={
-   onState(f){stCb=f},
-   stop(){try{speechSynthesis.cancel()}catch(e){}stCb({state:'idle',reason:'viewer_stopped'})},
-   speak(text){return new Promise(res=>{
-    try{speechSynthesis.cancel()}catch(e){}
-    const u=new SpeechSynthesisUtterance(text),v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-IN';u.rate=1;
-    let done=false;const fin=()=>{if(done)return;done=true;clearTimeout(to);stCb({state:'idle',reason:'completed'});res()};
-    const to=setTimeout(fin,Math.max(2500,text.length*85));
-    u.onend=fin;u.onerror=fin;stCb({state:'speaking'});
-    try{speechSynthesis.speak(u)}catch(e){fin()}
-   })}
-  };
-  T.onState(({state})=>$('#cv').classList.toggle('speaking',state==='speaking'));
-  ttsState='ready';
- } else ttsState='none';
- DL={save({filename,data}){const url=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:'text/csv'}));const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);return Promise.resolve()}};
- aiState='none';dbState='none';status();renderLog();
-})();
 }
 </script>
 </body>
